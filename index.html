@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2f5fa">
+  <title>门店订单首页 · 新零帮 APP 交互原型</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="goods.jpg" as="image">
+  <link rel="preload" href="delivery.png" as="image">
+</head>
+<body>
+  <main class="review">
+    <section class="device" aria-label="门店订单交互原型">
+      <div id="phone">
+        <div id="status" aria-hidden="true"></div>
+        <header id="appbar"></header>
+        <div id="screen" tabindex="-1"></div>
+        <div id="buybar"></div>
+        <nav id="tabs" aria-label="门店订单导航"></nav>
+        <div id="overlay"></div>
+        <div id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+    <button id="mobileGuide" data-do="guide" aria-label="查看原型说明">原型说明</button>
+    <aside id="guide" aria-label="交互与业务说明"></aside>
+  </main>
+  <script src="icons.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
