@@ -48,51 +48,49 @@ button:focus-visible { outline:2px solid #86c1ff; outline-offset:-2px; }
 #appbar:has(input) .scan { font-size:0; gap:0; padding-inline:10px; }
 #screen[data-page="home"] { background:linear-gradient(#fff,transparent 180px) no-repeat,var(--bg); }
 .dispatch {
-  position:relative; margin:1px 12px 0; border:none;
-  border-radius:16px 16px 0 0; overflow:hidden;
-  background:white; color:white; box-shadow:none;
+  position:relative; margin:1px 12px 0; overflow:hidden;
+  border:0; border-radius:16px 16px 0 0; background:white; color:var(--ink);
+  box-shadow:none;
 }
 .dispatch .summary {
-  position:relative; isolation:isolate; padding:5px 15px 10px;
-  min-height:123px; overflow:hidden; background:#0751ce;
+  position:relative; isolation:isolate; overflow:hidden;
+  padding:5px 15px 8px; background:#e9f6ff; min-height:115px;
 }
 .dispatch .summary::before {
   position:absolute; content:""; inset:0; z-index:-1;
-  background-image:linear-gradient(90deg,rgba(4,49,157,.3) 0%,rgba(4,55,158,.19) 45%,transparent 65%),url(store-delivery.jpg);
-  background-size:100% 100%; background-position:center;
+  background:#e9f6ff url(delivery-sky.jpg) center / 100% 100% no-repeat;
 }
-.shipHead { display:flex; gap:10px; align-items:center; min-height:34px; }
-.warehouse,.shipDate { display:flex; align-items:center; min-height:38px; gap:3px; }
-.warehouse {
-  position:relative; font-size:14px; font-weight:600; color:#fff;
-  margin-left:-5px; padding:0 5px;
+.shipHead { display:flex; gap:10px;align-items:center; min-height:36px; }
+.warehouse,.shipHead .shipDate { display:flex; align-items:center; min-height:38px; gap:3px; }
+.warehouse { position:relative;font-size:14px;font-weight:600;color:#124580;margin-left:-4px;padding:0 4px;gap:4px; }
+.warehouse:after {
+  position:absolute; content:""; inset:6px -3px; border-radius:7px;
+  box-shadow:0 1px 3px #3b79a012,inset 0 0 0 1px #ffffff9c;
+  background:#ffffffc4; z-index:-1;
 }
-.warehouse:after { position:absolute; content:""; inset:5px -3px; border-radius:8px; background:#ffffff26; z-index:-1; }
-.shipDate { font-size:13px; color:#fff; padding-left:5px; font-weight:500; }
+.warehouse svg:first-child{color:#0879ed}
+.shipHead .shipDate { font-size:13px;color:#344d68; padding-left:2px; font-weight:500; }
 .shipDate svg { stroke-width:2; }
-.shipInfo { display:block; width:100%; text-align:left; color:#fff; }
+.shipInfo { display:block; width:100%; text-align:left; color:#132a43; }
 .gapText {
-  margin:0; display:flex; align-items:baseline; gap:6px; line-height:42px;
-  color:white; font-size:19px; font-weight:600; letter-spacing:.2px;
+  margin:0; display:flex;align-items:baseline;gap:5px;line-height:39px;
+  color:#122844;font-size:19px;font-weight:600;letter-spacing:.2px;
 }
 .gapText strong {
-  margin:0; color:#fff; font:700 39px/43px var(--figures);
-  letter-spacing:-.8px; font-variant-numeric:tabular-nums;
+  color:#ed5400; margin:0;font:720 38px/41px var(--figures);
+  letter-spacing:-.7px;font-variant-numeric:tabular-nums;
 }
-.dispatch.reached .gapText,.dispatch.closed .gapText { color:#fff; font-size:24px; line-height:43px; }
-.dispatch.reached .summary::after {
-  position:absolute; content:""; inset:0; z-index:-1; pointer-events:none;
-  background:linear-gradient(104deg,#006973fa 0%,#008778e8 36%,#00a68d40 59%,transparent 68%);
-}
-.dispatch.closed .summary::before { filter:saturate(.52) brightness(.88); }
-.cutTime {
-  display:inline-flex; align-items:center; gap:6px; font-size:15px;
-  font-weight:600; line-height:24px; color:white; margin-top:2px;
-  font-variant-numeric:tabular-nums;
-}
-.cutTime svg { color:#fff2c6; }
+.dispatch.reached .gapText,.dispatch.closed .gapText {font-size:23px;line-height:42px}
+.dispatch.reached .gapText {color:#007754}
+.dispatch.closed .gapText {color:#44556d}
+.dispatch.reached .summary::before {background-image:linear-gradient(100deg,#e0f9f1 0%,#e5faf4bb 30%,transparent 65%),url(delivery-sky.jpg)}
+.dispatch.closed .summary::before {filter:saturate(.4)}
+.cutTime {display:inline-flex;align-items:center;gap:5px;color:#425570;font-size:14px;
+  line-height:23px;font-weight:500;font-variant-numeric:tabular-nums}
+.cutTime b{color:#152c48;font-size:15px;font-weight:650}
+.cutTime svg{color:#46668e}
 .progressInfo {
-  display:block; padding:10px 15px 12px; width:100%; text-align:left; background:white;
+  display:block;padding:1px 15px 12px;width:100%;text-align:left;background:white;
 }
 .shipFigures { display:flex; align-items:center; justify-content:space-between; color:#52627a; font-size:12.5px; line-height:20px; }
 .shipFigures b { color:#162945; font-size:15px; font-family:var(--figures); }
@@ -252,9 +250,13 @@ button:focus-visible { outline:2px solid #86c1ff; outline-offset:-2px; }
   .filters button { font-size:13px; }
   #offers .goods { padding-inline:11px; gap:9px; }
   #offers .goods .pic { width:64px; }
-  .dispatch .summary { padding:4px 13px 8px; min-height:115px; }
+  .dispatch .summary { padding:3px 13px 7px; min-height:110px; }
+  .warehouse{font-size:13px}
+  .shipHead{gap:7px}
+  .shipHead .shipDate{font-size:12px}
+  .warehouse svg:first-child{display:none}
   .gapText { font-size:18px; }
-  .gapText strong { font-size:35px; }
+  .gapText strong { font-size:34px; }
   .qty .inc { width:34px; }
   .qty .num { min-width:29px; }
   .goodFooter { flex-wrap:wrap; }

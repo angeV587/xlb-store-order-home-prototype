@@ -24,17 +24,20 @@ const goods = [
   ['茉莉花茶 无糖 500ml','瓶',15,4350,12,6,1,6,'新品','大仓已到货，可重新订购']
 ].map(([name,unit,pack,price,stock,sales,wh,group,tag,reason],id)=>({
   id,name,unit,pack,price,stock,sales,wh,group,tag,reason,shortageEnabled:id===6,
+  madeOn:'2026-11-'+String(3+id*2).padStart(2,'0'),
+  ratio7:['1.0926','0.8107','0.9281','0.8612','1.1053','0.7831','0.9426','1.0714','0.8267'][id],
   code:String(820101+id), barcode:'69000008201'+String(id+11), spec:`1件=${pack}${unit}`
 }));
 const stores = ['云杉路店','栖霞广场店'];
 const warehouseNames = ['常温仓','饮品仓'];
 const offerTabs = ['畅销品未订','大仓来货','常购商品'];
 const nav = [['home','首页','House'],['category','分类','LayoutGrid'],['task','畅销品未订','Package'],['cart','采购车','ShoppingCart'],['orders','订单','FileText']];
-const jobs = [['制单','Clipboard'],['待支付','Wallet'],['待收货','Truck'],['缺货订单','PackageSearch'],['全部订单','ReceiptText']];
+const jobs = [['制单','Clipboard'],['待支付','Wallet'],['待收货','Truck'],['缺货订购池','PackageSearch'],['全部订单','ReceiptText']];
 const scenarios = ['未达起送','已达起送','已截单'];
 function initialStore(store, scene) {
   const entry = (id,status,items,day,extra={}) => ({
-    id:'DD'+(store+1)+'206'+id,status,items,day,wh:goods[Object.keys(items)[0]].wh,...extra
+    id:'DD'+(store+1)+'206'+id,status,items,day,wh:goods[Object.keys(items)[0]].wh,
+    ...(['审核','待收货','已收货'].includes(status)?{reviewer:'示例审核员',reviewedAt:day.slice(0,-2)+String(Number(day.slice(-2))+2).padStart(2,'0')}:{}),...extra
   });
   const ordered=scene===2?[0,0]:scene===1?[112,68]:store?[67,51]:[88,64];
   const warehouseOrders=ordered.map((qty,wh)=>{
@@ -44,18 +47,20 @@ function initialStore(store, scene) {
     return entry(wh?'055':'056','审核',lines,wh?'12-13 09:20':'12-13 09:50',{countedFor:14});
   }).filter(Boolean);
   return {
-    wh:0, cart:store?{4:2}:{3:2,8:1}, unchecked:[], tasks:store?[0,2]:[0,1,5],
+    wh:0, cart:store?{}:{3:1,6:1,8:1}, unchecked:[], taskEnabled:store===0, tasks:store?[]:[0,1,5],
     arrivals:store?[1]:[4,8],
     ordered,
-    minimum:store?[80,45]:[100,60], cartUpdated:false, taskQty:{}, offer:0, category:0, orderTab:4,
+    minimum:store?[80,45]:[100,60], cartUpdated:false, taskQty:{}, offer:store?1:0, category:0, orderTab:4,
     orders:[
       entry('061','待支付',{3:2},scene===2?'12-13 18:10':'12-13 16:20'),
+      entry('063','审核',{0:1,1:2,5:1,7:3},'12-13 14:05',{direct:true,supplier:'示例食品供应商',reviewedAt:'12-13 14:12',reviewer:'示例审核员'}),
       entry('062','制单',{7:2},'12-13 13:20'),
       ...warehouseOrders,
       entry('060','待收货',{2:6},'12-12 16:32',{info:'配送中，预计今日 18:30 送达'}),
       entry('059','待收货',{3:4},'12-12 11:40',{info:'仓库处理中，预计明日送达'}),
-      entry('058','缺货订单',{6:2},'12-12 09:15',{info:'未生效 · 等待仓库可供'}),
-      entry('057','已收货',{3:2,6:2},'12-11 14:39')
+      entry('058','缺货订单',{6:2},'12-12 09:15',{info:'未生效 · 等待仓库可供',reviewedAt:'12-12 09:16',sourceOrderId:'DD'+(store+1)+'206058',allocated:0,onOrder:2,inTransit:0}),
+      entry('057','已收货',{3:2,6:2},'12-11 14:39'),
+      entry('054','失效',{2:6,4:3},'12-10 00:24',{expired:true})
     ]
   };
 }
@@ -117,7 +122,7 @@ function storeHeader(){
 }
 function bottomNav(){
   const s=current();
-  return nav.map(([id,name,picture])=>`<button class="bottomTab ${id===page?'active':''}" data-do="nav" data-key="${id}" ${page===id?'aria-current="page"':''}>
+  return nav.filter(([id])=>id!=='task'||s.taskEnabled).map(([id,name,picture])=>`<button class="bottomTab ${id===page?'active':''}" data-do="nav" data-key="${id}" ${page===id?'aria-current="page"':''}>
     <span class="navIcon">${icon(picture,23,1.85)}${badge(id==='task'?s.tasks.length:id==='cart'?entries(s.cart).length:0)}</span>${name}</button>`).join('');
 }
 function dispatch(){
@@ -129,12 +134,12 @@ function dispatch(){
   return `<section id="dispatch" class="dispatch ${state}">
     <div class="summary">
       <div class="shipHead">
-        <button class="warehouse" data-do="warehouse">${d.name}${icon('ChevronDown',15,2)}</button>
+        <button class="warehouse" data-do="warehouse">${icon('Store',16,1.9)}${d.name}${icon('ChevronDown',15,2)}</button>
         <button class="shipDate" data-do="schedule">${d.day}配送 ${arrow()}</button>
       </div>
       <button class="shipInfo" data-do="schedule">
         <span class="gapText">${title}</span>
-        <span class="cutTime">${icon('Clock3',15,2)}${d.cut} 截单</span>
+        <span class="cutTime">${icon('Clock3',15,2)}${d.cut.slice(0,-5)}<b>${d.cut.slice(-5)}</b> 截单</span>
       </button>
     </div>
     <button class="progressInfo" data-do="schedule" aria-label="查看配送进度，已下单 ${d.count} 件，起送量 ${d.minimum} 件">
@@ -147,7 +152,7 @@ function dispatch(){
 function orderShortcuts(){
   const s=current();
   return `<section class="rail" id="pending">${jobs.map(([title,picture],i)=>{
-    const count=s.orders.filter(o=>o.status===title).length;
+    const count=s.orders.filter(o=>o.status===(i===3?'缺货订单':title)).length;
     return `<button data-do="orderTab" data-key="${i}">
       <span class="quickIcon">${icon(picture,25,1.85)}${badge(count)}</span>${i===0?'待审核':title}</button>`;
   }).join('')}</section>`;
@@ -198,7 +203,7 @@ function homeView(){
     <section class="offerList" id="offers">
     <div class="offerHead"><div class="inline"><h2>补货提醒</h2>${s.offer===0&&s.tasks.length?'<span class="hHint">20:00 截止</span>':''}</div>
       <button class="link gray" data-do="offerMore" ${!ids.length?'hidden':''}>${['去处理','查看全部','全部商品'][s.offer]} ${arrow()}</button></div>
-    <div class="filters">${offerTabs.map((name,i)=>`<button data-do="offer" data-key="${i}" aria-pressed="${s.offer===i}" class="${s.offer===i?'active':''}">${name}${i<2?' '+[s.tasks,s.arrivals][i].length:''}</button>`).join('')}</div>
+    <div class="filters">${offerTabs.map((name,i)=>!i&&!s.taskEnabled?'':`<button data-do="offer" data-key="${i}" aria-pressed="${s.offer===i}" class="${s.offer===i?'active':''}">${name}${i<2?' '+[s.tasks,s.arrivals][i].length:''}</button>`).join('')}</div>
     ${ids.map(id=>product(id)).join('')||empty('当前没有待处理商品','可切换到常购商品继续选品')}
     </section>
     <section class="offerList"><div class="offerHead"><h2>按分类选品</h2><button data-do="category" data-key="0" class="link gray">全部分类 ${arrow()}</button></div>
@@ -240,16 +245,16 @@ function contextNote(){
   };
   if(sheet)return bySheet[sheet.type];
   const notes={
-    category:['分类选品','横向切换分类，左侧选分组。顶部「参考」可选择商品指标，「过滤」可组合筛选。'],
-    cart:['采购车',`当前勾选 ${entries(pickedCart()).length} 项、${amount(pickedCart())} 件。点仓名可整组选择，结算时按发货仓拆分。`],
-    task:['畅销品未订','按门店选品实页展示。勾选商品后带入 1 件，可直接改量。生成订单后进入制单详情。'],
-    orders:['门店订单','按商品或订单号搜索，切换状态或筛选。右下角菜单可查看缺货订单和配送日统计。'],
+    category:['分类选品','横向选分类，左侧选分组。上滑商品列表收起顶部分类图。「参考」最多选 6 项，「过滤」可组合查询。'],
+    cart:['采购车',s.cartSearch!==undefined?'输入商品名称、代码或条码查询采购车，点左上角返回。':!amount(s.cart)?'当前采购车为空，点「去采购」进入分类选品。':`当前勾选 ${entries(pickedCart()).length} 项、${amount(pickedCart())} 件。点仓名可整组选择，结算时按发货仓拆分。`],
+    task:['畅销品未订','试点门店的「缺品补单」在此沿用新名称。按分类选品，勾选带入 1 件，修改数量后可生成订单。'],
+    orders:['门店订单','可按商品或订单号搜索。门店下方进入缺货订购池，右侧「统计」查看配送日下单情况。'],
     checkout:['填写订单','核对收货门店、分仓清单和备注。保存、审核均使用本地模拟数据。'],
     orderDetail:['订单详情','按单据状态显示信息。制单时可改量并保存，审核通过进入下单成功页。'],
-    outOfStock:['缺货订单','按缺货订购状态查询，查看原单、要货量和预分配量。'],
+    outOfStock:['缺货订购池','按状态和时间查询，查看要货量和预分配量。演示商品在「未生效」中。'],
     product:['商品详情','查看规格、销售和库存、订购属性及基本信息，底部修改数量并确认。'],
     schedule:['配送日下单统计','按仓和配送日查看起送量与下单情况。日期可展开到整月，示例仅提供本轮排程。'],
-    shops:['选择门店','搜索门店名称，或按组织、区域和门店分组筛选。示例门店分别维护各自的数据。'],
+    shops:['选择门店','云杉路店有补货任务，采购车内已放入示例商品。栖霞广场店未启用任务，初始采购车为空。'],
     success:['下单成功','此处仅演示审核通过的结果，点击返回列表查看对应单据。'],
     arrivals:['大仓来货','展示之前加购遇到仓缺、现已恢复可订的示例商品。'],
     search:['搜索商品','输入商品名称、编码或条码，选择联想词或点搜索。本次样例覆盖仓配商品。']
@@ -260,12 +265,12 @@ function renderGuide(){
   const note=contextNote();
   const d=shipment();
   const activeScene=scene===2?2:Number(!d.gap);
-  const intro=note?note[1]:'点击说明定位到对应区域，或直接在原型中试用。';
+  const intro=note?note[1]:current().taskEnabled?'点击说明定位到对应区域。切换门店可查看空采购车。':'本店演示未启用补货任务的情况。切回云杉路店可查看畅销品未订。';
   const hint=scene===2?'本轮已结束，进度切到下一配送日。':d.gap?`${d.name}还差 ${d.gap} 件，采购车内 ${d.inCart} 件尚未计入。`:`${d.name}已达起送，仍可在截单前继续订货。`;
   guide.innerHTML=`<div class="eyebrow">新零帮 APP <span class="dot"></span>交互原型<button class="mobileClose" data-do="guideClose" aria-label="关闭说明">${icon('Close',21)}</button></div>
     <div class="guideHead"><h2>${note?note[0]:'门店订单首页'}</h2><button data-do="reset" class="reset">${icon('RotateCcw',15)}重置演示</button></div>
     <p class="desc">${intro}</p>${scopeMessage?`<p class="scope-note" role="status">${escapeText(scopeMessage)}</p>`:''}
-    <div class="notes">${guideItems.map(([glyph,name,key,description])=>`<button data-do="spot" data-key="${key}" class="noteButton ${focusSection===key?'selected':''}"><span class="noteIcon">${icon(glyph,19)}</span>
+    <div class="notes">${guideItems.filter(x=>current().taskEnabled||x[2]!=='offers').map(([glyph,name,key,description])=>`<button data-do="spot" data-key="${key}" class="noteButton ${focusSection===key?'selected':''}"><span class="noteIcon">${icon(glyph,19)}</span>
       <span><b>${name}</b><span class="words">${description}</span></span><span class="go">${icon('Right',18)}</span></button>`).join('')}</div>
     <div class="between"><b>配送场景</b>${note?'<button class="link" data-do="nav" data-key="home">返回首页</button>':'<span class="muted small">模拟数据</span>'}</div>
     <div class="scenarios">${scenarios.map((label,i)=>`<button class="${activeScene===i?'active':''}" data-do="scene" data-key="${i}" aria-pressed="${activeScene===i}">${label}</button>`).join('')}</div>
@@ -273,7 +278,11 @@ function renderGuide(){
   $('mobileGuide').innerHTML=`${icon('Information',14)} 原型说明与场景　·　模拟数据`;
 }
 function rememberScroll(){
-  scrollState[page]={top:screenArea.scrollTop, catalog:document.querySelector('.catalog')?.scrollTop||0,menu:document.querySelector('.menu')?.scrollTop||0};
+  scrollState[page]={
+    taskTop:document.querySelector('.repl-content')?.scrollTop||0,
+    taskSide:document.querySelector('.repl-side')?.scrollTop||0,
+    taskRail:document.querySelector('.repl-top')?.scrollLeft||0,
+    top:screenArea.scrollTop, catalog:document.querySelector('.catalog')?.scrollTop||0,menu:document.querySelector('.menu')?.scrollTop||0};
 }
 function render(keep=true){
   if(keep)rememberScroll();
@@ -294,9 +303,17 @@ function render(keep=true){
   $('appbar').innerHTML=headers[page]();
   screenArea.dataset.page=page;
   screenArea.innerHTML=content[page]();
-  $('tabs').innerHTML=nav.some(([key])=>key===page)?bottomNav():'';
+  $('tabs').innerHTML=nav.some(([key])=>key===page)&&!(page==='cart'&&s.cartSearch!==undefined)?bottomNav():'';
   $('buybar').innerHTML=buyBar();
   screenArea.scrollTop=positions.top||0;
+  if(page==='task'){
+    const list=document.querySelector('.repl-content');
+    if(list){
+      list.scrollTop=positions.taskTop||0;
+      document.querySelector('.repl-side').scrollTop=positions.taskSide||0;
+      document.querySelector('.repl-top').scrollLeft=positions.taskRail||0;
+    }
+  }
   if(page==='category'){
     document.querySelector('.catalog').scrollTop=positions.catalog||0;
     document.querySelector('.menu').scrollTop=positions.menu||0;
@@ -332,6 +349,7 @@ function navigate(next,push=false){
   if(push)stack.push(page);
   else stack=[];
   if(next===page)delete scrollState[next];
+  if(next==='cart'&&stack.at(-1)==='search')delete current().cartSearch;
   if(next==='home'&&page==='orders')delete scrollState.home;
   if(next==='search'){query='';categoryStartSearch()}
   page=next;
@@ -345,6 +363,7 @@ function back(){
   if(guide.classList.contains('open')){guide.classList.remove('open');return}
   if(sheet){closeSheet();return}
   if(page==='home'){prototypeBoundary('工作台');return}
+  if(page==='cart'&&current().cartSearch!==undefined){delete current().cartSearch;render();return}
   clearTransientUI();
   rememberScroll();
   page=stack.pop()||'home';
@@ -357,7 +376,7 @@ function scanBody(){
     <div class="sheetActions"><button data-do="close" class="outline">结束扫码</button><button data-do="nav" data-key="cart" class="primary">查看采购车</button></div>`;
 }
 function pendingQty(id) {
-  return current().orders.filter(o=>['待收货','缺货订单','审核'].includes(o.status)).reduce((t,o)=>t+(o.items[id]||0),0);
+  return current().orders.filter(o=>!o.direct&&['待收货','审核'].includes(o.status)).reduce((t,o)=>t+(o.items[id]||0),0);
 }
 function chooseWarehouse(){
   return warehouseNames.map((name,i)=>{
@@ -433,6 +452,7 @@ function createOrders(task,approved){
     created.push(order);
     if(!task)delete s.cartNotes?.[wh];
     if(approved){
+      order.reviewer='示例审核员';order.reviewedAt=order.day;
       order.countedFor=scene===2?15:14;
       s.ordered[wh]+=amount(items);
     }
@@ -470,6 +490,7 @@ function approveOrder(id){
   const s=current(),o=s.orders.find(item=>item.id===id);
   if(o?.status!=='制单')return;
   o.status='审核';
+  o.reviewer='示例审核员';o.reviewedAt=scene===2?'12-13 18:20':'12-13 16:30';
   o.info='审核通过 · 等待仓库收单';
   o.countedFor=scene===2?15:14;
   s.ordered[o.wh]+=amount(o.items);
@@ -549,7 +570,12 @@ document.addEventListener('click',e=>{
     case 'scene':scene=id;data[scene][storeId]=initialStore(storeId,scene);resetPage();tell('已载入'+scenarios[id]+'示例');break;
     case 'reset':data=freshDemo();scene=0;storeId=0;ticket=101;resetPage();tell('已还原演示数据');break;
     case 'nav':
-      if(key==='orders'){orderLanding(4);break}
+      if(key==='orders'){
+        if(page==='orders')return;
+        if(stack.at(-1)==='orders')back();
+        else orderLanding(4);
+        break;
+      }
       navigate(key);break;
     case 'back':back();break;
     case 'close':closeSheet();break;

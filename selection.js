@@ -24,14 +24,15 @@ function taskHeader(){
 }
 function taskRow(id){
   const g=goods[id], n=current().taskQty[id]||0;
+  const metrics=catalogValues(g);
+  const refs=['14日均销','库存','在途数量','今日销量','保质期','可用天数'];
   return `<div class="repl-row">
     <button data-repl="choose" data-id="${id}" class="repl-tick" role="checkbox" aria-label="勾选${g.name}" aria-checked="${n>0}">
       <span class="check ${n?'active':''}">${n?icon('Check',14,2.5):''}</span>
     </button>
     <button data-repl="choose" data-id="${id}" class="repl-pic" aria-label="${n?'取消选择':'选择'}${g.name}">${art(id)}</button>
     <div class="repl-data">
-      <button data-repl="choose" data-id="${id}" class="repl-name">${g.name}</button>
-      ${g.tag==='必卖'?'<div class="repl-tag">必卖品</div>':''}
+      <button data-repl="choose" data-id="${id}" class="repl-name">${g.tag==='必卖'?'<span class="repl-tag">必卖</span>':''}${g.name}</button>
       <div class="repl-spec">规格：1*${g.pack}${g.unit}</div>
       <div class="repl-buy">${price(g)}
         <div class="repl-step">${n?`<button data-repl="minus" data-id="${id}" aria-label="减少${g.name}">${icon('Minus',15,2)}</button><input data-repl-num="${id}" inputmode="numeric" type="text" aria-label="${g.name}订货数量" value="${n}">`:''}
@@ -39,6 +40,7 @@ function taskRow(id){
         </div>
       </div>
     </div>
+    <div class="repl-facts">${refs.map(k=>`<span>${k} <b>${metrics[k]??'--'}</b></span>`).join('')}</div>
   </div>`;
 }
 function taskView(){
@@ -95,6 +97,7 @@ document.addEventListener('click',event=>{
     }
   }
   refreshTasks(!['root','side'].includes(type));
+  if(type==='side')document.querySelector('.repl-side [aria-pressed=true]')?.scrollIntoView({block:'nearest'});
 });
 document.addEventListener('input',event=>{
   const field=event.target.closest('[data-repl-num]');

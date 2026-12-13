@@ -17,10 +17,10 @@ function cartHeader(){
   const s=current();
   if(s.cartSearch!==undefined){
     return `<div class="xc-find">
+      <button data-xcart="cancelSearch" aria-label="返回采购车">${icon('Back',24,1.9)}</button>
       <div class="xc-field">${icon('Search',18)}
-        <input id="xc-search" type="search" autocomplete="off" placeholder="商品名称 / 编码 / 条码" aria-label="搜索采购车商品" value="${escapeText(s.cartSearch)}">
+        <input id="xc-search" type="search" autocomplete="off" placeholder="商品名称/代码/条码/供应商" aria-label="搜索采购车商品" value="${escapeText(s.cartSearch)}">
       </div>
-      <button data-xcart="cancelSearch">取消</button>
     </div>`;
   }
   return `<div class="xc-header">
@@ -35,13 +35,23 @@ function cartTick(active){
 function cartCodeLine(g){
   const codes=cartCodes(g);
   const hasMore=codes.length>2;
-  const label=(hasMore?codes.slice(0,2):codes).map((code,i)=>
-    `<span>${code}${i<codes.length-1?'；':''}</span>`).join('');
-  return `<div class="xc-barcode"><span>条码：</span><div>${label}${hasMore?`<span hidden class="xc-extra">${codes.slice(2).join('；')}</span><button data-xcart="expand" aria-expanded="false">展开${icon('ChevronDown',13)}</button>`:''}</div></div>`;
+  const expanded=page==='cart' && Boolean(current().expandedCartCodes?.has(g.id));
+  const line=(code,i)=>`<span class="xc-code">${escapeText(code)}${i<codes.length-1?';':''}</span>`;
+  const lines=codes.map(line);
+  const extras=hasMore?`<span class="xc-extra" ${expanded?'':'hidden'}>${lines.slice(2).join('')}</span><button data-xcart="expand" data-key="${g.id}" aria-expanded="${expanded}">${expanded?'收起':'展开'}${icon(expanded?'ChevronUp':'ChevronDown',13)}</button>`:'';
+  return `<div class="xc-barcode"><span>条码：</span><div>${lines.slice(0,2).join('')}${extras}</div></div>`;
+}
+function cartPrice(cents,unit=''){
+  const [whole,fraction]=money(cents).split('.');
+  return `<span class="price"><small>¥</small>${whole}<small>.${fraction}</small>${unit?`<em> /${unit}</em>`:''}</span>`;
 }
 function cartGoods(g,qty,readonly=false){
   const checked=!current().unchecked.includes(g.id);
-  const title=`${g.tag==='必卖'?'<span class="xc-mandatory">必卖</span>':''}${escapeText(g.name)}`;
+  const tag=g.tag==='必卖'?'<span class="xc-mandatory">必卖</span>':
+    g.tag==='新品'?'<span class="xc-new">15天新品</span>':'';
+  const title=tag+escapeText(g.name);
+  const regular=regularPrices[g.id];
+  const unitPrice=`<div class="xc-prices">${cartPrice(g.price,'件')}${regular?`<del>¥${money(regular)}</del>`:''}</div>`;
   const meta=`${cartCodeLine(g)}<div class="xc-pack"><span>规格：</span>1*${g.pack}${g.unit}</div>`;
   const item=`<div class="xc-line ${readonly?'xc-readonly':''}">
     ${readonly?'':`<button class="xc-tick" data-do="select" data-mode="cart" data-key="${g.id}" role="checkbox" aria-checked="${checked}" aria-label="选择${g.name}">${cartTick(checked)}</button>`}
@@ -49,7 +59,7 @@ function cartGoods(g,qty,readonly=false){
     <div class="xc-right">
       ${readonly?`<strong class="xc-name">${title}</strong>`:`<button class="xc-name" data-do="detail" data-key="${g.id}">${title}</button>`}
       ${meta}
-      <div class="xc-item-foot">${price(g)}${readonly?`<b class="xc-readqty">×${qty}</b>`:qtyControl(g.id)}</div>
+      <div class="xc-item-foot">${unitPrice}${readonly?`<b class="xc-readqty">×${qty}</b>`:qtyControl(g.id)}</div>
     </div>
   </div>`;
   if(readonly)return item;
@@ -61,8 +71,9 @@ function cartGoods(g,qty,readonly=false){
 function cartRows(){
   const s=current();
   const term=(s.cartSearch||'').trim().toLowerCase();
-  if(!amount(s.cart)){
-    return `<div class="xc-empty">${icon('PackageOpen',64,1.3)}<p>采购车还是空的，快去选品补货吧</p>
+  if(s.cartSearch!==undefined&&!term)return '';
+  if(!amount(s.cart)&&s.cartSearch===undefined){
+    return `<div class="xc-empty">${icon('PackageOpen',82,1.2)}<p>采购车还是空的，快去选品补货吧</p>
       <button data-do="category" data-key="0">去采购</button></div>`;
   }
   const sections=warehouseNames.map((name,wh)=>{
@@ -85,16 +96,16 @@ function cartView(){
 }
 function cartTotals(items){
   return `<div class="xc-totals">
-    ${amountText(subtotal(items))}
+    ${cartPrice(subtotal(items))}
     <div>品项 <b>${entries(items).length}</b>　数量 <b>${amount(items)}</b></div>
   </div>`;
 }
 function cartFooter(){
   const s=current(),picked=pickedCart();
-  const isAll=entries(picked).length===entries(s.cart).length;
+  const isAll=amount(s.cart)>0&&entries(picked).length===entries(s.cart).length;
   return `<button class="xc-scan" data-do="scan" aria-label="扫码添加商品">${icon('Scan',25,1.9)}</button>
-    ${amount(s.cart)?`<div class="xc-buy">
-      <button class="xc-select-all" role="checkbox" aria-checked="${isAll}" data-do="selectAll">${cartTick(isAll)}全选</button>
+    ${amount(s.cart)||s.cartSearch!==undefined?`<div class="xc-buy">
+      <button class="xc-select-all" role="checkbox" aria-checked="${isAll}" data-do="selectAll" ${amount(s.cart)?'':'disabled'}>${cartTick(isAll)}全选</button>
       ${cartTotals(picked)}
       <button class="xc-submit" data-do="checkout" ${amount(picked)?'':'disabled'}>结算</button>
     </div>`:''}`;
@@ -203,16 +214,25 @@ document.addEventListener('click',event=>{
   const id=Number(el.dataset.key),s=current();
   switch(el.dataset.xcart){
     case 'search':
+      s.cartScrollTop=screenArea.scrollTop;
       s.cartSearch='';
       render();
+      screenArea.scrollTop=0;
       $('xc-search').focus();
       break;
     case 'cancelSearch':
       delete s.cartSearch;
       render();
+      screenArea.scrollTop=s.cartScrollTop||0;
+      delete s.cartScrollTop;
       break;
     case 'expand':{
       const show=el.getAttribute('aria-expanded')!=='true';
+      if(page==='cart'){
+        s.expandedCartCodes??=new Set();
+        if(show)s.expandedCartCodes.add(id);
+        else s.expandedCartCodes.delete(id);
+      }
       el.previousElementSibling.hidden=!show;
       el.setAttribute('aria-expanded',String(show));
       el.innerHTML=show?'收起'+icon('ChevronUp',13):'展开'+icon('ChevronDown',13);
@@ -258,7 +278,7 @@ document.addEventListener('pointerdown',event=>{
   const row=event.target.closest('.xc-swipe');
   const open=document.querySelector('.xc-swipe.show-delete');
   if(open&&open!==row)open.classList.remove('show-delete');
-  if(!row||event.target.closest('button,.qty'))return;
+  if(!row||event.target.closest('.xc-tick,.xc-delete,.xc-barcode button,.qty'))return;
   cartGesture={row,x:event.clientX,y:event.clientY};
 });
 document.addEventListener('pointerup',event=>{
@@ -266,6 +286,17 @@ document.addEventListener('pointerup',event=>{
   const {row,x,y}=cartGesture;
   cartGesture=null;
   const dx=event.clientX-x,dy=event.clientY-y;
-  if(Math.abs(dx)>34 && Math.abs(dx)>Math.abs(dy))row.classList.toggle('show-delete',dx<0);
+  if(Math.abs(dx)>34 && Math.abs(dx)>Math.abs(dy)){
+    row.classList.toggle('show-delete',dx<0);
+    // 从商品图片或名称开始左滑时，忽略这一根手指抬起产生的点击。
+    const ignoreSwipeClick=e=>{
+      if(row.contains(e.target)){
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    document.addEventListener('click',ignoreSwipeClick,{capture:true,once:true});
+    setTimeout(()=>document.removeEventListener('click',ignoreSwipeClick,true),0);
+  }
 });
 document.addEventListener('pointercancel',()=>{cartGesture=null});

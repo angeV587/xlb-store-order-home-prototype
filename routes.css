@@ -56,7 +56,6 @@
 .cat-name:after{content:"";position:absolute;inset:0}
 .cat-line .qty .num{min-width:26px}
 #screen[data-page="product"] .pd-block button:focus-visible{outline-offset:-3px}
-.shipHead .shipDate{color:white}
 @container phone (max-width:350px){
   .shop-filters button{font-size:11px}
   .route-grid{font-size:11px}
