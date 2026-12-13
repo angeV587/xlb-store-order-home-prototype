@@ -6,6 +6,12 @@
   <meta name="theme-color" content="#f2f5fa">
   <title>门店订单首页 · 新零帮 APP 交互原型</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="home-theme.css">
+  <script>
+    if (new URLSearchParams(location.search).get('view') === 'compare') {
+      document.documentElement.classList.add('embedded');
+    }
+  </script>
   <link rel="preload" href="goods.jpg" as="image">
   <link rel="preload" href="delivery.png" as="image">
 </head>

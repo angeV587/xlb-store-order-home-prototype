@@ -1,0 +1,153 @@
+/* 首页的视觉层级。交互逻辑和数据来自现有原型。 */
+.review {
+  background:
+    radial-gradient(ellipse at 28% 58%, #e1ecff 0%,transparent 46%),
+    linear-gradient(115deg,#f0f5fc 0%,#f8fafd 67%,#f4f7fb 100%);
+}
+.device {
+  background:#111824;
+  box-shadow: 0 0 0 1px #5e6e81,0 0 0 3px #b8c4d3,0 2px 3px 3px #fff inset,
+    0 34px 70px -26px #15336456,0 9px 14px -8px #132e5740;
+}
+#phone { background:#f3f6fa; }
+#appbar { z-index:1; }
+.bar { gap:6px; }
+.bar h1 { font-weight:650; }
+.bar .store { font-size:14px; font-weight:500; color:#394a62; }
+.bar .tool { color:#264368; }
+.bar .tool svg { color:var(--active); }
+.searchbox { border-radius:9px; background:#f3f6fa; color:#617289; }
+.searchbox .fake { color:#67788e; }
+.searchbox .scan { color:#203957; }
+.searchLine { padding:2px 12px 10px; }
+.dispatch {
+  border:none;
+  color:white;
+  border-radius:15px;
+  background:radial-gradient(ellipse 58% 103% at 96% 55%,#78c9ff 0%,#319bff 46%,transparent 90%),
+    linear-gradient(112deg,#0857c7 0%,#0678f3 63%,#189aff 100%);
+  box-shadow:0 5px 14px -6px #0f59bc4a,0 1px 2px #1133690d;
+}
+.dispatch .summary { padding:10px 15px 11px; isolation:isolate; }
+.dispatch .van {
+  z-index:-1; width:33%; right:9px; top:22px;
+  filter:drop-shadow(0 8px 6px #10477824);
+}
+.warehouse { font-size:14px; letter-spacing:.25px; }
+.whTime { color:#eef8ff; border-left-color:#ffffff63; }
+.gapText {
+  font-size:20px; font-weight:600; line-height:39px; margin-top:1px;
+  display:flex; gap:6px; align-items:baseline;
+}
+.gapText strong {
+  font:750 36px/39px "DIN Alternate","Helvetica Neue",system-ui,sans-serif;
+  margin:0; color:white; letter-spacing:-.8px;
+}
+.progress { width:55%; height:5px; background:#ffffff42; margin-top:7px; }
+.progress span { background:#fff; }
+.scheduleNumbers,.scheduleNumbers .muted { font-size:12px; line-height:17px; color:#fff; white-space:nowrap; }
+.scheduleNumbers { margin-top:7px; font-variant-numeric:tabular-nums; }
+.dispatch .agenda { gap:6px; padding:0 15px; min-height:36px; border:0; background:#ffffff; color:#db5002; }
+.agenda strong { color:#d44300; font-size:14px; font-weight:600; }
+.agenda .more { gap:1px; font-size:13px; font-weight:500; color:#075bba; }
+.dispatch.reached { background:radial-gradient(ellipse at 90% 48%,#44bcce 0%,transparent 45%),linear-gradient(110deg,#007760,#069e89); }
+.dispatch.reached .gapText { color:#fff; font-size:24px; }
+.dispatch.reached .progress span { background:#d8fff8; }
+.rail,.offerList { box-shadow:0 2px 7px #12356807; }
+#pending { padding:11px 3px 9px; border-radius:13px; }
+#pending button { font-weight:500; gap:5px; color:#243651; }
+#pending .quickIcon {
+  height:34px; width:36px; border-radius:11px;
+  color:#0863cc; background:linear-gradient(145deg,#edf7ff,#dceeff);
+}
+#pending .quickIcon svg { width:22px; height:22px; stroke-width:1.9; }
+#pending button:nth-child(2) .quickIcon { background:linear-gradient(145deg,#fff6ea,#ffebd7); color:#dd6208; }
+#pending button:nth-child(3) .quickIcon { background:linear-gradient(145deg,#e5faf5,#d6f6ee); color:#058e72; }
+#pending button:nth-child(4) .quickIcon { background:linear-gradient(145deg,#fff4f1,#ffe5e4); color:#d6454f; }
+#pending button:last-child .quickIcon { background:#eef2fa; color:#485d7b; }
+#pending .count { top:-4px; left:calc(50% + 7px); font-weight:650; }
+.count { background:#ff374d; box-shadow:0 1px 2px #9321300d; }
+.features { gap:10px; }
+.feature { padding-left:13px; min-height:76px; border-radius:13px; box-shadow:0 1px 3px #18233b06; }
+.feature:first-child { background:linear-gradient(105deg,#fff6e6,#ffe1be); }
+.feature:last-child { background:linear-gradient(105deg,#edfcf6,#c9f4e9); }
+.feature:first-child b { color:#a73a0a; }
+.feature:last-child b { color:#016b59; }
+.feature b { font-weight:650; line-height:24px; }
+.feature b svg { width:14px; height:14px; stroke-width:2.2; }
+.feature .productArt { top:12px; right:4px; width:31%; transform:rotate(9deg); filter:drop-shadow(0 3px 4px #77330b14); }
+.feature .productArt.backPic { top:18px; right:20%; width:25%; transform:rotate(-14deg); z-index:-2; }
+.offerHead { padding:10px 13px 6px; }
+.offerHead h2 { font-size:17px; font-weight:650; }
+.offerHead .hHint { font-size:11.5px; font-weight:500; color:#c05301; border-radius:5px; background:#fff3e4; margin-left:3px; padding:3px 5px; }
+.offerHead .link { color:var(--active); font-size:13px; gap:1px; font-weight:500; }
+.filters { padding:0 12px 5px; gap:7px; }
+.filters button { height:32px; font-weight:500; background:#f4f6fa; color:#3d516d; }
+.filters button.active { background:#e4f1ff; color:#0064de; font-weight:600; }
+#offers .goods { padding:12px; gap:12px; }
+#offers .goods .pic { height:78px; width:76px; }
+#offers .goodTitle { font-weight:600; }
+#offers .goodTitle .pill { font-size:11px; padding:0 4px; }
+#offers .meta { font-size:12px; color:#536579; }
+#offers .warn { font-weight:500; color:#d64e00; }
+.goods+.goods { border-color:#e9eef4; }
+.price { font-weight:650; font-size:19px; font-family:"Helvetica Neue",var(--font); }
+.price em { font-family:var(--font); }
+.add { height:28px; width:28px; box-shadow:0 2px 5px #0080ff30; background:linear-gradient(145deg,#1994ff,#0071ed); }
+.addWrap { width:44px; height:42px; margin:-5px -7px -5px 0; }
+.primary { background:linear-gradient(105deg,#0086ff,#006fe7); }
+#tabs { border-color:#e9eef4; box-shadow:0 -4px 14px #192f4f07; }
+.bottomTab.active { color:#006ce7; }
+#guide { width:422px; }
+.eyebrow { font-size:13px; color:#275481; font-weight:600; }
+.guideHead { margin:9px 0; }
+.guideHead h2 { font-weight:700; color:#112038; }
+.reset { color:#4d6281; }
+.desc { color:#50617a; font-size:14px; line-height:1.75; }
+.notes { border:0; margin:20px 0; padding:0 18px; background:#fff; border-radius:18px; box-shadow:0 9px 32px #2b528208,0 1px 3px #29466c0b; }
+.noteButton { grid-template-columns:36px minmax(0,1fr) 16px; border-bottom:1px solid #e8edf3; padding:15px 0; }
+.noteButton:last-child { border-bottom:0; }
+.noteButton .noteIcon { width:36px; height:36px; color:#0866cf; background:#ecf5ff; box-shadow:none; border-radius:11px; }
+.noteButton b { font-size:15px; color:#182c47; font-weight:600; }
+.noteButton .words { color:#556780; }
+.noteButton:hover b,.noteButton.selected b { color:var(--active); }
+.noteButton .go { margin-right:3px; }
+.scenarios { padding:4px; border:1px solid #dfe7f2; border-radius:12px; background:#eaf0f8; gap:3px; }
+.scenarios button { border:0; background:transparent; min-height:33px; color:#536781; font-weight:500; }
+.scenarios button.active,.scenarios button:hover { background:#fff; color:#005fc8; box-shadow:0 2px 5px #22376412; font-weight:600; }
+.guideFooter { color:#526681; margin-top:10px; }
+@media (max-height:855px) {
+  .notes { margin:14px 0; }
+  .noteButton { padding:11px 0; }
+  .noteButton .words { margin-top:2px; line-height:20px; }
+}
+@media (max-height:750px) {
+  .noteButton { padding:9px 0; }
+  .noteButton .words { line-height:19px; }
+}
+@media (max-width:700px) {
+  .review { background:#f3f6fa; }
+  #guide { width:100%; }
+  .notes { padding:0 13px; }
+  .noteButton { gap:9px; }
+}
+@container phone (max-width:362px) {
+  .gapText { font-size:18px; line-height:35px; }
+  .gapText strong { font-size:32px; line-height:36px; }
+  .dispatch .van { right:5px; width:29%; }
+  .dispatch .summary { padding-left:12px; }
+  .dispatch .agenda { padding-inline:12px; }
+  .scheduleNumbers,.scheduleNumbers .muted { font-size:11px; }
+  .feature { padding-left:9px; min-height:68px; }
+  .feature .productArt { width:31%; top:11px; }
+  .feature .productArt.backPic { width:22%; top:21px; right:19%; }
+  .offerHead .hHint { font-size:11px; }
+  .offerHead { padding-inline:10px; }
+  #offers .goods .pic { width:65px; }
+  #offers .goods { padding-inline:10px; gap:9px; }
+}
+html.embedded .review { display:block; padding:0; height:100dvh; min-height:0; background:var(--bg); }
+html.embedded .device { width:100%; max-width:none; height:100%; padding:0; border:0; border-radius:0; box-shadow:none; zoom:1; background:transparent; }
+html.embedded #phone { border-radius:0; padding:0; }
+html.embedded #status,html.embedded #guide,html.embedded #mobileGuide,html.embedded #tabs:after { display:none; }
+html.embedded #tabs { padding:3px 4px 6px; }
