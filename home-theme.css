@@ -58,8 +58,8 @@ button:focus-visible { outline:2px solid #86c1ff; outline-offset:-2px; }
 }
 .dispatch .summary::before {
   position:absolute; content:""; inset:0; z-index:-1;
-  background-image:linear-gradient(90deg,rgba(4,49,157,.28) 0%,rgba(4,55,158,.1) 46%,transparent 69%),url(dispatch.jpg);
-  background-size:cover; background-position:75% center;
+  background-image:linear-gradient(90deg,rgba(4,49,157,.3) 0%,rgba(4,55,158,.19) 45%,transparent 65%),url(store-delivery.jpg);
+  background-size:100% 100%; background-position:center;
 }
 .shipHead { display:flex; gap:10px; align-items:center; min-height:34px; }
 .warehouse,.shipDate { display:flex; align-items:center; min-height:38px; gap:3px; }
@@ -80,7 +80,10 @@ button:focus-visible { outline:2px solid #86c1ff; outline-offset:-2px; }
   letter-spacing:-.8px; font-variant-numeric:tabular-nums;
 }
 .dispatch.reached .gapText,.dispatch.closed .gapText { color:#fff; font-size:24px; line-height:43px; }
-.dispatch.reached .summary::before { filter:hue-rotate(-41deg); }
+.dispatch.reached .summary::after {
+  position:absolute; content:""; inset:0; z-index:-1; pointer-events:none;
+  background:linear-gradient(104deg,#006973fa 0%,#008778e8 36%,#00a68d40 59%,transparent 68%);
+}
 .dispatch.closed .summary::before { filter:saturate(.52) brightness(.88); }
 .cutTime {
   display:inline-flex; align-items:center; gap:6px; font-size:15px;
