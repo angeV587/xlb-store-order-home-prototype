@@ -96,16 +96,20 @@ function topbar(title,suffix='') {
   return `<div class="bar">${backBtn()}<h1 class="title">${title}</h1>${suffix||'<span class="filler"></span>'}</div>`;
 }
 function searchBox(active=false) {
-  return `<div class="searchLine" id="find"><div class="searchbox">${icon('Search',18)}
-    ${active?`<input id="query" type="search" autocomplete="off" placeholder="商品名称 / 编码 / 条码" value="${escapeText(query)}" aria-label="搜索商品">`:
-    '<button class="fake" data-do="search">商品名称 / 编码 / 条码</button>'}
-    <button class="scan" data-do="scan" aria-label="扫码订货">${icon('Scan',23,2)}</button></div>
-    ${active?'<button data-do="back" class="brand">取消</button>':''}</div>`;
+  const selector = active ?
+    `<input id="query" type="search" autocomplete="off" placeholder="搜索商品名称、编码或条码" value="${escapeText(query)}" aria-label="搜索商品">` :
+    `<button class="fake" data-do="search">搜索商品名称、编码或条码</button>`;
+  return `<div class="searchLine" id="find">
+    <div class="searchbox">${icon('Search',18)}${selector}</div>
+    <button class="scan" data-do="scan" aria-label="扫码订货">${icon('Scan',21,2)}扫码</button>
+    ${active?'<button data-do="back" class="cancelSearch">取消</button>':''}
+  </div>`;
 }
 function storeHeader(){
   return `<div class="bar">${backBtn()}<h1>门店订单</h1>
     <button class="store" data-do="store"><span>${stores[storeId]}</span>${icon('ChevronDown',15)}</button>
-    <button class="tool" data-do="schedule">${icon('Calendar',18)}配送日历</button></div>${searchBox()}`;
+    <button class="tool" data-do="schedule">${icon('Calendar',18)}配送日历</button>
+  </div>${searchBox()}`;
 }
 function bottomNav(){
   const s=current();
@@ -114,35 +118,51 @@ function bottomNav(){
 }
 function dispatch(){
   const d=shipment();
-  const gap=scene===2 && !d.count?'今日已截单':d.gap?`还差 <strong>${d.gap}</strong> 件起送`:'已达起送量';
-  return `<section id="dispatch" class="dispatch ${!d.gap?'reached':''}"><div class="summary">
-    <img class="van" src="delivery.png" alt="">
-    <div class="row"><button class="warehouse" data-do="warehouse">${d.name}${icon('ChevronDown',15,2)}</button>
-      <span class="whTime">${d.day}配送</span></div>
-    <div class="gapText">${gap}</div>
-    <div class="progress"><span style="width:${Math.min(100,100*d.count/d.minimum)}%"></span></div>
-    <div class="scheduleNumbers">已下单 ${d.count} / ${d.minimum} 件<span class="muted">　本仓采购车 ${d.inCart} 件</span></div>
-    </div><button class="agenda" data-do="schedule">${icon('Clock3',15)}<strong>${d.cut} 截单</strong>
-    <span class="more inline">查看配送安排 ${arrow()}</span></button></section>`;
+  const closed=scene===2 && !d.count;
+  const state=closed?'closed':d.gap?'open':'reached';
+  const title=closed?'今日已截单':d.gap?`还差 <strong>${d.gap}</strong> 件起送`:'已达起送量';
+  const rate=Math.min(100,100*d.count/d.minimum);
+  return `<section id="dispatch" class="dispatch ${state}">
+    <div class="summary">
+      <div class="shipHead">
+        <button class="warehouse" data-do="warehouse">${d.name}${icon('ChevronDown',15,2)}</button>
+        <button class="shipDate" data-do="schedule">${d.day}配送 ${arrow()}</button>
+      </div>
+      <button class="shipInfo" data-do="schedule">
+        <span class="gapText">${title}</span>
+        <span class="cutTime">${icon('Clock3',15,2)}${d.cut} 截单</span>
+      </button>
+    </div>
+    <button class="progressInfo" data-do="schedule" aria-label="查看配送进度，已下单 ${d.count} 件，起送量 ${d.minimum} 件">
+      <span class="shipFigures"><span>已下单 <b>${d.count}</b> / ${d.minimum} 件</span>
+        <span>本仓采购车 <b>${d.inCart}</b> 件</span></span>
+      <span class="progress"><span style="width:${rate}%"></span></span>
+    </button>
+  </section>`;
 }
 function orderShortcuts(){
   const s=current();
   return `<section class="rail" id="pending">${jobs.map(([title,picture],i)=>{
     const count=s.orders.filter(o=>o.status===title).length;
     return `<button data-do="orderTab" data-key="${i}">
-      <span class="quickIcon">${icon(picture,25,1.65)}${badge(count)}</span>${i===0?'待审核':title}</button>`;
+      <span class="quickIcon">${icon(picture,25,1.85)}${badge(count)}</span>${i===0?'待审核':title}</button>`;
   }).join('')}</section>`;
 }
 function banners(){
   return `<div class="features padded" id="special">
-    <button class="feature" data-do="category" data-key="2"><b>特价专区 ${arrow()}</b><small>精选配送特价</small>${art(6).replace('productArt','productArt backPic')}${art(3)}</button>
-    <button class="feature" data-do="category" data-key="1"><b>新品上市 ${arrow()}</b><small>近 7 天上新</small>${art(8).replace('productArt','productArt backPic')}${art(7)}</button></div>`;
+    <button class="feature" data-do="category" data-key="2">
+      <b>特价专区</b><small>精选好价 ${arrow()}</small>
+    </button>
+    <button class="feature" data-do="category" data-key="1">
+      <b>新品上市</b><small>近 7 天上新 ${arrow()}</small>
+    </button>
+  </div>`;
 }
 function qtyControl(id,mode='cart'){
   const s=current();
   const qty=mode==='task'?s.taskQty[id]||1:s.cart[id]||0;
   const label=goods[id].name;
-  if(!qty) return `<button class="addWrap" data-do="increase" data-key="${id}" aria-label="加购${label}"><span class="add">${icon('Add',21,2.1)}</span></button>`;
+  if(!qty) return `<button class="addWrap" data-do="increase" data-key="${id}" aria-label="加购${label}"><span class="add">${icon('Add',22,2.3)}</span></button>`;
   return `<div class="qty" data-mode="${mode}">
     <button class="inc" aria-label="减少${label}" data-do="decrease" data-key="${id}" ${mode==='task'&&qty===1?'disabled':''}><span>${icon('Minus',17,2)}</span></button>
     <button class="num" data-do="edit" data-key="${id}" aria-label="修改${label}数量，当前${qty}件">${qty}</button>
@@ -161,7 +181,7 @@ function product(id,mode='home'){
     <button class="pic" data-do="detail" data-key="${id}" aria-label="查看${g.name}">${art(id)}</button>
     <div class="flex">
       <button class="goodTitle" data-do="detail" data-key="${id}">${pill(g.tag,tagType)}${g.name}</button>
-      ${inCart?`<div class="meta">${g.spec} · ${g.code}</div>`:`<div class="meta"><span>库存 ${stockOf(g)}${g.unit}</span><span>7日均销 ${g.sales}${g.unit}</span></div>
+      ${inCart?`<div class="meta">${g.spec} · ${g.code}</div>`:`<div class="meta"><span>库存 <b>${stockOf(g)}</b> ${g.unit}</span><span>7日均销 <b>${g.sales}</b> ${g.unit}</span></div>
       <div class="${isArrival||isTask&&s.cart[id]?'reason':'meta'}">${hint}${!isArrival&&!isTask&&mode==='home'&&s.offer===0?`<span class="warn">约可售 ${Math.ceil(stockOf(g)/g.sales)} 天</span>`:''}</div>`}
       <div class="goodFooter">${price(g)}${qtyControl(id,isTask?'task':'cart')}</div>
     </div>
@@ -175,9 +195,9 @@ function homeView(){
   const ids=[s.tasks,s.arrivals,[4,2,0,1,3,6]][s.offer];
   return `${dispatch()}${orderShortcuts()}${banners()}
     <section class="offerList" id="offers">
-    <div class="offerHead"><div class="inline"><h2>补货提醒</h2>${s.offer===0&&s.tasks.length?'<span class="hHint">任务 20:00 截止</span>':''}</div>
+    <div class="offerHead"><div class="inline"><h2>补货提醒</h2>${s.offer===0&&s.tasks.length?'<span class="hHint">20:00 截止</span>':''}</div>
       <button class="link gray" data-do="offerMore" ${!ids.length?'hidden':''}>${['去处理','查看全部','全部商品'][s.offer]} ${arrow()}</button></div>
-    <div class="filters">${offerTabs.map((name,i)=>`<button data-do="offer" data-key="${i}" class="${s.offer===i?'active':''}">${name}${i<2?' '+[s.tasks,s.arrivals][i].length:''}</button>`).join('')}</div>
+    <div class="filters">${offerTabs.map((name,i)=>`<button data-do="offer" data-key="${i}" aria-pressed="${s.offer===i}" class="${s.offer===i?'active':''}">${name}${i<2?' '+[s.tasks,s.arrivals][i].length:''}</button>`).join('')}</div>
     ${ids.map(id=>product(id)).join('')||empty('当前没有待处理商品','可切换到常购商品继续选品')}
     </section>
     <section class="offerList"><div class="offerHead"><h2>按分类选品</h2><button data-do="category" data-key="0" class="link gray">全部分类 ${arrow()}</button></div>
@@ -254,11 +274,11 @@ function orderView(){
 }
 
 const guideItems = [
-  ['Truck','起送进度与截单提醒','dispatch','按仓统计当次配送已下单量。采购车单列，切仓可查看另一仓的起送差额和截单时间。'],
-  ['Scan','搜索与连续扫码','find','可搜商品名、编码或条码。试扫商品后直接录入数量，确认加购后接着扫下一件。'],
-  ['Clipboard','订单待办','pending','待审核、待支付和待收货直接进入对应列表。已形成缺货订单的商品在原单查看进度。'],
-  ['Tags','特价与新品','special','按新品和特价找货，查看配送价、订购规格。各入口共用同一门店的采购车。'],
-  ['PackageCheck','优先补货的商品','offers','先看库存和动销，点加号放入采购车。点「去处理」可批量制单，完成对应的补货任务。']
+  ['Scan','找商品','find','输入品名或条码，也可连续扫码录入数量。'],
+  ['Truck','看配送','dispatch','切换发货仓，核对起送差额、截单时间和配送日。'],
+  ['Clipboard','处理订单','pending','按待办进入订单列表，缺货商品可追踪原单。'],
+  ['Tags','逛专题','special','进入特价或新品专区，直接选品加购。'],
+  ['PackageCheck','补畅销品','offers','对照库存和均销补货，也可点「去处理」批量制单。']
 ];
 function contextNote(){
   const s=current();
@@ -293,17 +313,17 @@ function renderGuide(){
   const note=contextNote();
   const d=shipment();
   const activeScene=scene===2?2:Number(!d.gap);
-  const intro=note?note[1]:'先看还差多少起送，再处理订单和补货。点击下方说明，可定位到对应区域。';
+  const intro=note?note[1]:'点击说明定位到对应区域，或直接在原型中试用。';
   const hint=scene===2?'本轮已结束，进度切到下一配送日。':d.gap?`${d.name}还差 ${d.gap} 件，采购车内 ${d.inCart} 件尚未计入。`:`${d.name}已达起送，仍可在截单前继续订货。`;
   guide.innerHTML=`<div class="eyebrow">新零帮 APP <span class="dot"></span>交互原型<button class="mobileClose" data-do="guideClose" aria-label="关闭说明">${icon('Close',21)}</button></div>
     <div class="guideHead"><h2>${note?note[0]:'门店订单首页'}</h2><button data-do="reset" class="reset">${icon('RotateCcw',15)}重置演示</button></div>
     <p class="desc">${intro}</p>
     <div class="notes">${guideItems.map(([glyph,name,key,description])=>`<button data-do="spot" data-key="${key}" class="noteButton ${focusSection===key?'selected':''}"><span class="noteIcon">${icon(glyph,19)}</span>
       <span><b>${name}</b><span class="words">${description}</span></span><span class="go">${icon('Right',18)}</span></button>`).join('')}</div>
-    <div class="between"><b>切换配送示例</b>${note?'<button class="link" data-do="nav" data-key="home">返回首页</button>':'<span class="muted small">模拟数据</span>'}</div>
-    <div class="scenarios">${scenarios.map((label,i)=>`<button class="${activeScene===i?'active':''}" data-do="scene" data-key="${i}">${label}</button>`).join('')}</div>
+    <div class="between"><b>配送场景</b>${note?'<button class="link" data-do="nav" data-key="home">返回首页</button>':'<span class="muted small">模拟数据</span>'}</div>
+    <div class="scenarios">${scenarios.map((label,i)=>`<button class="${activeScene===i?'active':''}" data-do="scene" data-key="${i}" aria-pressed="${activeScene===i}">${label}</button>`).join('')}</div>
     <div class="guideFooter"><span>${hint}</span></div>`;
-  $('mobileGuide').innerHTML=`${icon('Information',14)} 原型说明与场景切换　·　模拟数据`;
+  $('mobileGuide').innerHTML=`${icon('Information',14)} 原型说明与场景　·　模拟数据`;
 }
 function rememberScroll(){
   scrollState[page]={top:screenArea.scrollTop, catalog:document.querySelector('.catalog')?.scrollTop||0,menu:document.querySelector('.menu')?.scrollTop||0};
@@ -316,6 +336,7 @@ function render(keep=true){
   const content={arrivals:arrivalView,home:homeView,category:categoryView,cart:cartView,task:taskView,orders:orderView,checkout:checkoutView,search:searchResults};
   $('status').innerHTML=`<b>${scene===2?'18:20':'16:30'}</b><span>${icon('Signal',17,2.8)}${icon('Wifi',17,2.6)}${icon('Battery',22,2)}</span>`;
   $('appbar').innerHTML=page==='home'||page==='category'?storeHeader():page==='search'?searchBox(true):topbar(headers[page]);
+  screenArea.dataset.page=page;
   screenArea.innerHTML=content[page]();
   $('tabs').innerHTML=page==='checkout'||page==='search'?'':bottomNav();
   $('buybar').innerHTML=buyBar();
@@ -503,6 +524,16 @@ function changeQty(id,n,mode){
     s.unchecked=s.unchecked.filter(x=>x!==id);
   }
   render();
+  if(mode==='cart' && page==='home'){
+    const added = screenArea.querySelector(`[data-do="edit"][data-key="${id}"]`);
+    if(added){
+      // 首次加购会升起采购车汇总，保持刚操作的步进器可见。
+      added.classList.add('updated');
+      const rect=added.getBoundingClientRect();
+      const below=rect.bottom-screenArea.getBoundingClientRect().bottom;
+      if(below>-6)screenArea.scrollTop+=below+12;
+    }
+  }
 }
 function saveQty(){
   if(!validateNumber())return;
@@ -590,7 +621,7 @@ document.addEventListener('click',e=>{
   const s=current();
   const mode=button.closest('[data-mode]')?.dataset.mode||(page==='task'?'task':'cart');
   switch(action){
-    case 'guide':guide.classList.add('open');break;
+    case 'guide':guide.classList.add('open');guide.scrollTop=0;break;
     case 'guideClose':guide.classList.remove('open');break;
     case 'spot':spotlight(key);break;
     case 'scene':scene=id;data[scene][storeId]=initialStore(storeId,scene);resetPage();tell('已载入'+scenarios[id]+'示例');break;
