@@ -7,16 +7,87 @@ window.storeScanner=(()=>{
   const decoderURL='./engine/reader.js?v=977a4fd62e';
   const parts=['appbar','screen','buybar','tabs','overlay'];
   let active=null, reader=null, match=null;
-  // 电脑评审直接演示一次单品命中；手机、平板仍由相机真实识别。
-  const handheld = navigator.userAgentData?.mobile === true ||
-    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-    (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints>1);
-  const defaultMode=handheld?'camera':'preview';
-  function preview(s,id){
-    // 复用真实的条码匹配、数量确认和加购流程。未授权、未知码不做模拟替换。
-    const product=goods[id]||goods[0];
-    resolve(s,product.barcode,'preview');
+  // 评审模式和真机模式分别进入。仅显式选择真机时才调用摄像头。
+  const defaultMode=new URLSearchParams(location.search).get('mode')==='camera'?'camera':'preview';
+  const scenes=[
+    ['one','ScanBarcode','单个商品','直接查看商品详情，确认规格和数量。'],
+    ['many','Boxes','多个商品','先核对候选商品，再选择要订的那一款。'],
+    ['miss','PackageSearch','未识别','重新对准条码，或改用商品搜索。'],
+    ['denied','CameraOff','相机未授权','查看授权提示，也可手动输入条码。']
+  ];
+  function demoDetail(){
+    return !active&&page==='product'&&detailState?.fromScan&&match?.via==='preview';
   }
+  function demoGuide(){
+    const inDetail=demoDetail();
+    if(!active?.mock&&!inDetail)return '';
+    const selected=inDetail?match.scenario:(active.scenario||(active.phase==='finder'?'one':null));
+    const tip=inDetail?'确认添加后返回取景界面，继续扫下一件。':
+      active.phase==='choose'?'从匹配结果中选择一款商品，再核对规格和数量。':
+      active.phase==='manual'?'输入示例条码或商品代码，按匹配结果展示商品。':
+      selected==='denied'?'仅模拟未授权，不会申请相机权限或更改设备设置。':
+      selected==='miss'?'重扫或改用搜索，之前加购的商品会保留。':
+      '选择场景查看结果，或轻触取景框体验单品扫码。';
+    return `<div class="eyebrow">新零帮 APP <span class="dot"></span>交互原型<button class="mobileClose" data-do="guideClose" aria-label="关闭说明">${icon('Close',21)}</button></div>
+      <div class="guideHead"><h2>扫码订货</h2><button class="reset" data-scene="finder">${icon('RotateCcw',15)}回到取景</button></div>
+      <p class="desc" role="status">${tip}</p>
+      <section class="scanExamples" aria-label="扫码场景演示">
+        <div class="sceneHead"><h3>选择扫码场景</h3><span>仅原型演示</span>
+          <button class="phoneCamera" data-scene="camera">使用后置摄像头 ${arrow()}</button></div>
+        <div class="scenarioGrid">${scenes.map(([value,glyph,title,summary])=>`<button data-scene="${value}" aria-pressed="${selected===value}">
+            <span class="exampleIcon">${icon(glyph,21,1.8)}</span>
+            <span><b>${title}</b><small>${summary}</small></span>${arrow()}
+          </button>`).join('')}
+        </div>
+      </section>
+      <p class="scenarioCaption">实际使用时，由相机权限和条码识别结果自动决定下一步。</p>
+      <div class="editionTools"><button class="liveScan" data-scene="camera">${icon('Scan',17)}使用后置摄像头</button>
+        <a href="./samples.html" target="_blank" rel="noopener">打开示例条码 ${icon('ArrowUpRight',14)}</a>
+      </div>`;
+  }
+  function preview(s){
+    s.phase='finder';
+    const stage=$('viewfinder');
+    stage.classList.add('live','demoFinder');
+    stage.insertAdjacentHTML('afterbegin',`<button class="demoBarcode" data-camera="one" aria-label="模拟识别单个商品"><img src="./example.png" alt=""></button>`);
+    say(s,'将商品条码放入框内');
+  }
+  function selectScene(key){
+    if(!active?.mock&&!demoDetail())return;
+    if(demoDetail()){
+      guide.classList.remove('open');
+      match=null;
+      back();
+    }
+    if(key==='camera'){open('camera');return}
+    open('preview',{scenario:key==='finder'?null:key});
+    const s=active;
+    if(key==='one'){
+      resolve(s,goods[0].barcode,'preview');
+    }else if(key==='many'){
+      // 模拟一次多结果响应，不改变任何条码与商品的真实匹配关系。
+      presentMatches(s,[goods[0],goods[1],goods[5]],'preview',null);
+    }else if(key==='miss'){
+      s.unmatched=true;
+      message(s,'未识别到商品','请对准完整条码重新扫描，或按商品名称、代码搜索。');
+    }else if(key==='denied'){
+      message(s,'相机未授权','请在系统设置中允许访问相机，或手动输入商品条码。','重新扫码');
+    }
+  }
+  function returnToFinder(){
+    if(active?.mock||demoDetail()){selectScene('finder');return}
+    open(active?.origin||defaultMode);
+  }
+  function leave(){
+    if(!active)return;
+    if(['choose','manual'].includes(active.phase)||(active.mock&&active.phase==='notice'))returnToFinder();
+    else hide();
+  }
+  guide.addEventListener('click',e=>{
+    const button=e.target.closest('[data-scene]');
+    if(button)selectScene(button.dataset.scene);
+  });
+
   function decoder(){
     if(!reader)reader=import(decoderURL).catch(err=>{reader=null;throw err});
     return reader;
@@ -55,7 +126,7 @@ window.storeScanner=(()=>{
     if(!active)return;
     const s=active;active=null;release(s);
     shell.hidden=true;shell.replaceChildren();
-    $('phone').classList.remove('scanning');
+    $('phone').classList.remove('scanning','demoScanning');
     for(const id of parts)$(id).inert=Boolean(sheet&&id!=='overlay');
     $('mobileGuide').inert=false;
     if(restore&&s.trigger?.isConnected)s.trigger.focus({preventScroll:true});
@@ -68,12 +139,15 @@ window.storeScanner=(()=>{
   function message(s,title,body,again='重新扫码'){
     if(active!==s)return;
     release(s);s.phase='notice';
+    shell.querySelector('[data-camera=close]').setAttribute('aria-label',s.mock?'返回扫码':'退出扫码');
     $('viewfinder').className='readerStage isIdle';
     $('viewfinder').innerHTML=`<div class="readerNotice">
       <span class="readerBadge">${icon(s.unmatched?'ScanBarcode':'CameraOff',32)}</span>
       <h2>${escapeText(title)}</h2><p>${escapeText(body)}</p>
-      <button type="button" class="readerRetry" data-camera="retry">${icon('RefreshCw',16)}${again}</button></div>`;
+      <button type="button" class="readerRetry" data-camera="retry">${icon('RefreshCw',16)}${again}</button>
+      <button type="button" class="readerSearch" data-camera="search">${icon('Search',16)}改用搜索</button></div>`;
     $('viewfinder').querySelector('h2').setAttribute('role','alert');
+    renderGuide();
   }
   function frame(s){
     const g=entries(current().cart).length;
@@ -93,7 +167,7 @@ window.storeScanner=(()=>{
       <div class="readerShortcuts">
         <button data-camera="manual">${icon('Keyboard',23)}手动输入</button>
         <button data-camera="file">${icon('Image',22)}识别图片</button>
-        <button data-camera="sample">${icon('ScanBarcode',24)}试扫示例</button>
+        <button data-camera="search">${icon('Search',22)}商品搜索</button>
       </div>
       <input type="file" id="scanFile" accept="image/*" hidden>
       <p>仅识别原型商品，画面只在本机处理</p>
@@ -108,8 +182,8 @@ window.storeScanner=(()=>{
       NotAllowedError:['未获得相机权限','请在浏览器的网站设置里允许使用相机，或手动输入商品条码。'],
       SecurityError:['相机访问受限','请使用手机浏览器打开本页并允许访问相机。'],
       NotReadableError:['摄像头暂时不可用','请关闭其他正在使用摄像头的应用后重试。'],
-      OverconstrainedError:['未找到后置摄像头','请用手机打开此页面。电脑可以识别条码图片，也可以试扫示例。'],
-      NotFoundError:['未找到后置摄像头','请在手机上打开此页面，或使用下方的手动输入与示例。'],
+      OverconstrainedError:['未找到后置摄像头','请用手机打开此页面。也可以识别图片或手动输入。'],
+      NotFoundError:['未找到后置摄像头','请在手机上打开此页面，或使用下方的手动输入或图片识别。'],
       Unsupported:['浏览器无法打开相机','请使用手机浏览器打开安全链接，或选择下方其他识别方式。'],
       Decode:['暂时无法识别条码','请重试，或输入商品条码、代码。']
     };
@@ -118,6 +192,7 @@ window.storeScanner=(()=>{
   }
   function manual(s,notice=''){
     release(s);s.phase='manual';
+    shell.querySelector('[data-camera=close]').setAttribute('aria-label','返回取景');
     const box=$('viewfinder');box.className='readerStage isIdle';
     box.innerHTML=`<form id="scanEntry" class="manualBox"><h2>输入商品条码或代码</h2>
       <input aria-label="商品条码或代码" type="text" inputmode="numeric" placeholder="例如 820101" maxlength="64" autocomplete="off" required>
@@ -130,7 +205,7 @@ window.storeScanner=(()=>{
   }
   function handleProduct(s,id,via,code){
     if(active!==s)return;
-    match={via,id,code};
+    match={via,id,code,scenario:s.scenario,origin:s.origin};
     hide(false);
     // 详情里再次点扫码时，替换本商品；不嵌套多层失效的详情状态。
     if(page==='product')back();
@@ -149,11 +224,25 @@ window.storeScanner=(()=>{
       s.unmatched=true;
       message(s,'未匹配到示例商品',hint+'本原型只收录 9 款商品。');return;
     }
+    presentMatches(s,hits,via,code);
+  }
+  function presentMatches(s,hits,via,code){
+    if(!s || s!==active)return;
     if(hits.length===1){handleProduct(s,hits[0].id,via,code);return}
     release(s);s.phase='choose';
-    const area=$('viewfinder');area.className='readerStage isIdle';
-    area.innerHTML=`<div class="manualBox"><h2>请选择订货商品</h2>${hits.map(g=>`<button type="button" class="scanChoice" data-match="${g.id}">${art(g.id)}<span>${g.name}<small>${g.spec} · ${warehouseNames[g.wh]}</small></span>${arrow()}</button>`).join('')}</div>`;
+    shell.querySelector('[data-camera=close]').setAttribute('aria-label','返回扫码');
+    const area=$('viewfinder');area.className='readerStage isIdle hasChoices';
+    area.innerHTML=`<div class="choiceSheet">
+      <div class="choiceHeading"><h2>识别到 ${hits.length} 个商品</h2>
+        <button type="button" data-camera="retry" aria-label="返回取景">${icon('Close',22)}</button></div>
+      <p>请选择要订购的商品</p>
+      <div class="choiceList">${hits.map(g=>`<button type="button" class="scanChoice" data-match="${g.id}" aria-label="${escapeText(g.name)}，${g.spec}，${warehouseNames[g.wh]}，商品代码 ${g.code}">
+        ${art(g.id)}<span><b>${escapeText(g.name)}</b><small>${g.spec} · ${warehouseNames[g.wh]}</small>
+        <small>商品代码 ${g.code}</small></span>${arrow()}</button>`).join('')}</div>
+      <button type="button" class="readerAgain" data-camera="retry">${icon('Scan',18)}重新扫码</button>
+    </div>`;
     area.querySelectorAll('[data-match]').forEach(el=>el.onclick=()=>handleProduct(s,+el.dataset.match,via,code));
+    renderGuide();
   }
   // 将扫码框映射到 object-fit:cover 后的源坐标，避免识别邻近货架上的条码。
   function takeFrame(s){
@@ -223,8 +312,8 @@ window.storeScanner=(()=>{
     stage.className='readerStage isIdle';stage.innerHTML='<p role="status">正在识别条码…</p>';
     try{
       const pic=new Image();
-      if(file)s.fileURL=URL.createObjectURL(file);
-      pic.src=file?s.fileURL:'./example.png';
+      s.fileURL=URL.createObjectURL(file);
+      pic.src=s.fileURL;
       const [lib]=await Promise.all([decoder(),pic.decode()]);
       if(active!==s||s.phase!=='image')return;
       const ratio=Math.min(1,1600/Math.max(pic.naturalWidth,pic.naturalHeight));
@@ -233,24 +322,26 @@ window.storeScanner=(()=>{
       ctx.drawImage(pic,0,0,canvas.width,canvas.height);
       const raw=await readCode(canvas,lib.decode);
       if(active!==s||s.phase!=='image')return;
-      if(raw)resolve(s,raw,file?'image':'demo');
+      if(raw)resolve(s,raw,'image');
       else message(s,'未识别到条码','请拍摄清晰、完整的商品条码，或使用手动输入。');
     }catch{if(active===s&&s.phase==='image')fail(s,{name:'Decode'})}
   }
   function open(via=defaultMode,options={}){
+    const origin=options.origin||(via==='camera'||via==='preview'?via:active?.origin||defaultMode);
     const trigger=active?.trigger||document.activeElement;
     if(active)hide(false);
     if(sheet)closeSheet();
     clearTransientUI();guide.classList.remove('open');
-    const s={phase:'start',trigger,...options};active=s;
-    if(via==='preview'){preview(s,options.sampleId??0);return}
+    const s={phase:'start',trigger,...options,origin,mock:origin==='preview'};active=s;
+    shell.setAttribute('aria-modal',String(!s.mock));
+    $('phone').classList.toggle('demoScanning',s.mock);
     parts.forEach(id=>$(id).inert=true);
     $('mobileGuide').inert=true;
     $('phone').classList.add('scanning');shell.hidden=false;
     frame(s);
+    if(via==='preview')preview(s);
     if(via==='camera')camera(s);
     if(via==='manual')manual(s);
-    if(via==='demo')fromImage(s);
     if(via==='next'){
       s.phase='ready';
       const stage=$('viewfinder');stage.className='readerStage isIdle';
@@ -262,22 +353,24 @@ window.storeScanner=(()=>{
   function resume(id,n){
     const success=goods[id].name+'　已加 '+n+' 件';
     if(match?.via==='camera'&&match.id===id)open('camera',{blocked:match.code,success});
-    else open('next',{success,sampleId:(id+1)%goods.length});
+    else if(match?.origin==='preview')open('preview',{success});
+    else open('next',{success,origin:'camera'});
     match=null;
   }
   shell.addEventListener('click',e=>{
     const action=e.target.closest('[data-camera]')?.dataset.camera;
     if(!active||!action)return;
-    if(action==='close'){hide();return}
-    if(action==='cart'){hide(false);if(page!=='cart')navigate('cart');return}
-    if(action==='retry'){
-      if(active.phase==='ready')open(defaultMode,{sampleId:active.sampleId});
-      else if(active.phase==='manual')open();
-      else open('camera');
+    if(action==='close'){leave();return}
+    if(action==='one'){selectScene('one');return}
+    if(action==='search'){
+      hide(false);
+      if(page!=='search')navigate('search',true);
+      else $('query')?.focus();
       return;
     }
+    if(action==='cart'){hide(false);if(page!=='cart')navigate('cart');return}
+    if(action==='retry'){returnToFinder();return}
     if(action==='manual'){open('manual');return}
-    if(action==='sample'){open('demo');return}
     if(action==='file'){$('scanFile').click();return}
     if(action==='same'){active.blocked='';shell.querySelector('.readSame').hidden=true;say(active,'将商品条码放入框内')}
   });
@@ -287,9 +380,12 @@ window.storeScanner=(()=>{
     }
   });
   document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&demoDetail()&&!guide.classList.contains('open')){
+      e.stopImmediatePropagation();e.preventDefault();returnToFinder();return;
+    }
     if(!active)return;
-    if(e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();hide();return}
-    if(e.key==='Tab'){
+    if(e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();leave();return}
+    if(e.key==='Tab'&&!active.mock){
       const controls=[...shell.querySelectorAll('input,button')].filter(el=>!el.disabled&&el.offsetWidth);
       const first=controls[0],last=controls.at(-1);
       if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
@@ -297,6 +393,9 @@ window.storeScanner=(()=>{
     }
   },true);
   document.addEventListener('click',e=>{
+    if(demoDetail() && e.target.closest('button[data-do="back"]')){
+      e.stopImmediatePropagation();returnToFinder();return;
+    }
     if(active&&e.target.closest('#guide button[data-do]'))hide(false);
   },true);
   function interrupt(){
@@ -305,5 +404,5 @@ window.storeScanner=(()=>{
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
   window.addEventListener('pagehide',()=>hide(false));
-  return {open,resume,isOpen:()=>Boolean(active),isPreview:()=>defaultMode==='preview',isSample:()=>match?.via==='preview'||match?.via==='demo'};
+  return {open,resume,demoGuide,isOpen:()=>Boolean(active),isPreview:()=>defaultMode==='preview'};
 })();

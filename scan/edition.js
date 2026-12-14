@@ -77,21 +77,25 @@
        <div class="rail browseGroups">${[4,5,6,7,8].map((n,i)=>`<button data-do="category" data-key="${n}">${art([0,1,2,3,7][i])}${groups[n]}</button>`).join('')}</div></section>`;
   };
   guideItems.splice(0,guideItems.length,
-    ['ScanBarcode','扫码订货','scanLaunch',scanner.isPreview()?'电脑默认命中一款示例商品，手机调用后置摄像头。':'点底部蓝色按钮，直接打开后置摄像头。'],
+    ['ScanBarcode','扫码订货','scanLaunch',scanner.isPreview()?'先进入取景界面，再选择扫码场景或使用后置摄像头。':'点底部蓝色按钮，直接打开后置摄像头。'],
     ['PackageCheck','首页补货','offers','首页看推送商品，单品加购或点「批量处理」。'],
     ['ClipboardList','商品详情','find','看销售商品和订货规格，确认数量后再添加。'],
     ['Truck','起送进度','dispatch','深蓝是已审核量，浅蓝是制单和采购车合计。']
   );
   contextNote=function(){
-    if(!sheet&&page==='product'&&detailState.fromScan&&scanner.isSample()&&!scanner.isOpen()){
-      return ['商品详情','示例条码已匹配到一款商品。核对订货规格和本次新增数量，确认后才加入采购车。'];
-    }
     if(scanner.isOpen())return ['扫码订货','识别后会打开商品详情。核对规格和数量，添加后自动回到扫码。'];
     if(!sheet&&page==='product')return ['商品详情',detailState.fromScan?'本次新增量与采购车已有量分开显示。确认添加后继续扫码。':'查看商品、订货规格和库存。规格行和底部数量同步。'];
     if(!sheet&&page==='task')return ['批量处理','勾选商品后生成制单。请留意同一商品在采购车里已有的数量。'];
     return stockNote();
   };
   renderGuide=function(){
+    const examples=scanner.demoGuide();
+    guide.classList.toggle('scenarioPanel',Boolean(examples));
+    if(examples){
+      guide.innerHTML=examples;
+      $('mobileGuide').innerHTML=icon('ScanBarcode',15)+' 扫码场景 · 仅原型演示';
+      return;
+    }
     const offered=guideItems.find(a=>a[2]==='offers');
     offered[3]=current().tasks.length?'首页看推送商品，单品加购或点「批量处理」。':'本店的推送商品已处理，可继续查看常购商品。';
     const delivery=shipment();
@@ -108,11 +112,11 @@
     }
     if(page==='home'&&!sheet&&!scanner.isOpen()){
       guide.querySelector('.guideHead h2').textContent='门店订单 · 扫码版';
-      guide.querySelector('.desc').textContent='推送商品放在首页，底部中间可直接扫码。';
+      guide.querySelector('.desc').textContent='首页可查看推送商品，点底部中间的「扫码订货」进入取景页。';
     }
     const extra=document.createElement('div');
     extra.className='editionTools';
-    extra.innerHTML=`<a href="./samples.html" target="_blank" rel="noopener">${icon('ScanBarcode',16)} 打开示例条码</a>${scanner.isPreview()?'<button data-scan-act="manual">手动输入条码</button>':'<button data-scan-act="demo">试扫示例商品</button>'}<a href="../" target="_blank" rel="noopener">原版首页 ${icon('ArrowUpRight',14)}</a>`;
+    extra.innerHTML=`<a href="./samples.html" target="_blank" rel="noopener">${icon('ScanBarcode',16)} 打开示例条码</a><button data-scan-act="manual">手动输入条码</button><a href="../" target="_blank" rel="noopener">原版首页 ${icon('ArrowUpRight',14)}</a>`;
     guide.append(extra);
     $('mobileGuide').innerHTML=`${icon('Information',14)} 扫码版说明与示例条码　·　模拟数据`;
   };
@@ -149,7 +153,7 @@
   document.addEventListener('click',e=>{
     const btn=e.target.closest('button');if(!btn||btn.disabled)return;
     const kind=btn.dataset.ed, action=btn.dataset.scanAct;
-    if(btn.dataset.do==='scan'||action==='demo'||action==='manual'){
+    if(btn.dataset.do==='scan'||action==='manual'){
       e.preventDefault();e.stopImmediatePropagation();
       scanner.open(action);return;
     }

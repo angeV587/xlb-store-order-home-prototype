@@ -53,3 +53,103 @@
  .readerStage.live .readerReticle b{animation:traceBarcode 1.65s ease-in-out alternate infinite}
  @keyframes traceBarcode{0%{top:6%}100%{top:94%}}
 }
+
+/* 演示取景与真机视频分离，场景控件在手机业务界面外。 */
+#viewfinder.demoFinder{background:#172132 url(viewfinder.jpg) center center / cover no-repeat}
+.demoFinder #feed{display:none}
+.demoFinder .readerReticle{top:48%;width:81%;left:9.5%;height:clamp(84px,35%,162px);border-color:#ffffff52;box-shadow:0 0 0 100vmax #0a16287a;pointer-events:none}
+.demoFinder .readerReticle b{box-shadow:0 0 1px #084f78,0 0 9px #22c0ff;background:#12c5ff}
+.demoFinder #readStatus{font-size:14px;top:71%;border-radius:19px;line-height:22px;padding:6px 15px;background:#08192cb8;font-weight:500;pointer-events:none}
+.demoBarcode{display:grid;place-items:center;position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.demoBarcode img{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);display:block;width:57%;max-width:256px;max-height:29%;border-radius:4px;object-fit:contain;background:#fff;box-shadow:0 1px 4px #85431140}
+.demoBarcode:focus-visible{outline-offset:-3px}
+.readerSearch{height:43px;display:inline-flex;align-items:center;gap:5px;color:#c6e2ff;margin-top:7px;font-size:14px}
+.readerStage.hasChoices{display:flex;padding:0;background:#091525;justify-content:flex-end}
+.demoScanning .readerStage.hasChoices{
+  background:linear-gradient(#0b172bab,#0b172bd4),url(viewfinder.jpg) center / cover no-repeat;
+}
+.choiceSheet{display:flex;flex-direction:column;max-height:100%;width:100%;background:#fff;color:var(--ink);padding:0 16px 14px;border-radius:16px 16px 0 0}
+.choiceHeading{display:flex;justify-content:space-between;align-items:center;min-height:45px;margin-top:7px}
+.choiceHeading button{display:grid;place-items:center;width:44px;height:42px;margin-right:-10px;color:var(--muted)}
+.choiceSheet h2{font-size:17px}
+.choiceSheet p{font-size:13px;color:var(--muted);padding-bottom:12px}
+.choiceList{overflow-y:auto;min-height:0;overscroll-behavior:contain}
+.choiceList .scanChoice{border-top:1px solid #edf0f5;gap:11px;min-height:80px;margin-top:0;padding-block:11px}
+.choiceList .scanChoice .productArt{width:57px}
+.choiceList .scanChoice b{font-size:15px;display:block}
+.choiceList .scanChoice small{font-size:12px;color:var(--muted);line-height:18px;margin-top:3px}
+.choiceList .scanChoice>svg{color:#8294a9}
+.choiceList .scanChoice:hover{background:#f5f9fe}
+.readerAgain{display:flex;align-items:center;justify-content:center;gap:6px;min-height:43px;background:#e8f3ff;color:var(--active);border-radius:8px;font-weight:600;margin-top:9px}
+#guide.scenarioPanel{color:var(--ink)}
+.scenarioPanel .guideHead{margin-block:10px}
+.scenarioPanel .desc{font-size:14px;line-height:23px}
+.scanExamples{margin-top:22px}
+.sceneHead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sceneHead h3{font-size:16px;font-weight:640}
+.sceneHead>span{font-size:12px;line-height:21px;color:#326799;background:#e1eefe;border-radius:5px;padding-inline:6px}
+.sceneHead .phoneCamera{display:none}
+.scenarioGrid{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.scenarioGrid button{width:100%;padding:13px 16px;text-align:left;display:grid;align-items:center;grid-template-columns:39px minmax(0,1fr) 15px;column-gap:12px;background:#fff;border:1px solid #dde7f3;border-radius:12px;box-shadow:0 3px 9px #17396305;transition:background .14s,border-color .14s}
+.scenarioGrid button b{display:block;font-size:15px;line-height:23px;font-weight:610}
+.scenarioGrid button small{display:block;font-size:13px;line-height:19px;color:#566c86;margin-top:3px}
+.exampleIcon{display:grid;width:39px;height:39px;place-items:center;color:#006de2;background:#ebf4ff;border-radius:11px}
+.scenarioGrid button>svg{color:#7b94af}
+.scenarioGrid button[data-scene=miss] .exampleIcon{background:#fff5e8;color:#c05e07}
+.scenarioGrid button[data-scene=denied] .exampleIcon{background:#eff1f7;color:#566580}
+.scenarioGrid button[aria-pressed=true]{background:#eef6ff;border-color:#0080ff;color:#0064de}
+@media (hover:hover){.scenarioGrid button:hover{border-color:#7bbdff;background:#f6faff}}
+.scenarioCaption{font-size:13px;color:#64758b;line-height:21px;margin-top:16px}
+.scenarioPanel .editionTools{gap:18px;margin-top:14px}
+.scenarioPanel .editionTools .liveScan{background:#006ce1;border-radius:8px;font-weight:550;padding:0 13px;min-height:40px;color:white;gap:7px}
+.scenarioPanel .editionTools a:last-child{margin-left:0;color:#2464a6}
+@media(min-width:701px) and (max-height:735px){
+  .scanExamples{margin-top:12px}.scenarioGrid{gap:8px}
+  .scenarioGrid button{padding:10px 13px}.scenarioCaption{margin-top:11px}
+  .scenarioPanel .editionTools{margin-top:9px}
+}
+@media(max-width:700px){
+  .review:has(.demoScanning){display:flex;flex-direction:column;align-items:stretch;gap:0;height:100dvh;overflow:hidden;justify-content:flex-start}
+  .review:has(.demoScanning) .device{flex:1;min-height:0;height:auto;width:100%;overflow:hidden}
+  .review:has(.demoScanning) #guide.scenarioPanel,.scenarioPanel.open{display:block;background:#f3f7fc;padding:10px 13px max(12px,env(safe-area-inset-bottom));flex:none;width:100%;max-width:100%}
+  .review:has(.demoScanning) .scenarioPanel>:not(.scanExamples){display:none}
+  .review:has(.demoScanning) .scanExamples{margin-top:0}
+  .readerTools{padding:8px 12px max(14px,env(safe-area-inset-bottom))}
+  .demoScanning .readerTools{padding-block:6px 8px}
+  .demoScanning .readerTools p{display:none}
+  .demoScanning .readerShortcuts button{font-size:12px;gap:5px;min-height:54px}
+  .demoScanning .readerSuccess{font-size:12px;margin:3px 0}
+  .sceneHead{margin:0 0 7px;gap:6px}
+  .sceneHead h3{font-size:14px}
+  .sceneHead>span{font-size:10px;line-height:19px}
+  .sceneHead .phoneCamera{display:flex;align-items:center;color:#0064de;font-size:12px;min-height:32px;margin-left:auto}
+  .scenarioGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .scenarioGrid button{grid-template-columns:25px minmax(0,1fr);padding:7px 9px;column-gap:7px;border-radius:8px;min-height:44px}
+  .scenarioGrid button b{font-size:13px;white-space:nowrap}
+  .scenarioGrid button small,.scenarioGrid button>svg{display:none}
+  .scenarioGrid .exampleIcon{width:25px;height:25px;border-radius:6px}
+  .exampleIcon svg{width:17px;height:17px}
+  .readerNotice p{max-width:265px}
+  .readerStage.isIdle:not(.hasChoices){padding-block:8px}
+  .scenarioPanel.open .editionTools .liveScan{display:none}
+}
+@media(max-width:700px) and (max-height:730px){
+  .choiceList .scanChoice{padding-block:7px;min-height:68px}
+  .choiceList .scanChoice .productArt{width:47px}
+  .choiceList .scanChoice small{font-size:11px;line-height:14px;margin-top:2px}
+  .choiceList .scanChoice b{font-size:13px}
+  .choiceHeading{margin-top:0;min-height:38px}
+  .choiceSheet p{padding-bottom:7px}
+  .choiceSheet{padding-bottom:7px}
+  .readerAgain{margin-top:5px;min-height:38px}
+  .readerNotice .readerBadge{width:48px;height:48px;border-radius:14px;margin:0 0 10px}
+  .readerNotice p{margin:6px 0 15px}
+  .readerNotice .readerRetry{min-height:40px}
+  .readerSearch{margin-top:1px;min-height:38px}
+  .demoFinder #readStatus{font-size:12px;padding:4px 10px}
+}
+@media(max-width:700px) and (max-height:510px){
+  .review:has(.demoScanning){overflow:auto}
+  .review:has(.demoScanning) .device{min-height:345px}
+  .demoScanning .readerReticle{height:71px}
+}
