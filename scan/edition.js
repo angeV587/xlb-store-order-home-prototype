@@ -25,15 +25,14 @@
   function homeItem(id,kind){
     const g=goods[id], m=categoryMetrics(g);
     const type={热销:'hot',必卖:'sky',特价:'rose',新品:'mint'}[g.tag];
-    const pushed=kind==='task', restored=kind==='arrivals';
+    const pushed=kind==='task';
     const taskAmount=current().taskQty[id]||0;
-    const hint=restored?'此前仓缺，现已恢复可订':g.spec;
     return `<article class="goods">
       <button class="pic" data-do="detail" data-key="${id}" aria-label="查看${g.name}">${art(id)}</button>
       <div class="flex">
         <button class="goodTitle" data-do="detail" data-key="${id}">${pill(g.tag,type)}${g.name}</button>
         <div class="meta"><span>库存 <b>${m.stock}</b> ${g.unit}</span><span>14日均销 <b>${m.avg14}</b> ${g.unit}</span></div>
-        <div class="meta"><span>${hint}</span>${pushed?`<span class="warn">约可售 ${m.days} 天</span>`:''}</div>
+        <div class="meta"><span>${g.spec}</span>${pushed?`<span class="warn">约可售 ${m.days} 天</span>`:''}</div>
         ${pushed&&taskAmount?`<div class="inTask">批量已选 ${taskAmount} 件</div>`:''}
         <div class="goodFooter">${price(g)}${qtyControl(id)}</div>
       </div></article>`;
@@ -44,8 +43,6 @@
   };
   homeView=function(){
     const s=current(), rem=s.taskEnabled?s.tasks:[], have=rem.length>0;
-    const rest=s.homeList||'arrivals', isArrival=rest==='arrivals';
-    const list=isArrival?s.arrivals:ordinary;
     const push=have?`<section class="offerList priorityGoods" id="offers" aria-label="畅销品未订">
       <div class="offerHead"><div class="inline"><h2>畅销品未订 <strong>${rem.length}</strong></h2><span class="hHint">20:00 截止</span></div>
       <button class="link" data-ed="batch">批量处理 ${arrow()}</button></div>
@@ -53,11 +50,8 @@
     </section>`:'';
     return `${dispatch()}${orderShortcuts()}${push}${banners()}
       <section class="offerList" id="otherGoods">
-        <div class="filters"><button data-ed="arrivals" class="${isArrival?'active':''}" aria-pressed="${isArrival}">大仓来货 ${s.arrivals.length}</button>
-          <button data-ed="usual" class="${!isArrival?'active':''}" aria-pressed="${!isArrival}">常购商品</button>
-          ${isArrival&&list.length?`<button class="link" data-ed="allArrivals">查看全部 ${arrow()}</button>`:''}
-        </div>
-        ${list.map(id=>homeItem(id,rest)).join('')||empty('暂无恢复可订的商品')}
+        <div class="offerHead"><h2>常购商品</h2></div>
+        ${ordinary.map(id=>homeItem(id,'usual')).join('')}
       </section>
       <section class="offerList"><div class="offerHead"><h2>按分类选品</h2><button data-do="category" data-key="0" class="link gray">全部分类 ${arrow()}</button></div>
        <div class="rail browseGroups">${[4,5,6,7,8].map((n,i)=>`<button data-do="category" data-key="${n}">${art([0,1,2,3,7][i])}${groups[n]}</button>`).join('')}</div></section>`;
@@ -76,7 +70,7 @@
   };
   renderGuide=function(){
     const offered=guideItems.find(a=>a[2]==='offers');
-    offered[3]=current().tasks.length?'首页看推送商品，单品加购或点「批量处理」。':'本店的推送商品已处理，可继续查看大仓来货。';
+    offered[3]=current().tasks.length?'首页看推送商品，单品加购或点「批量处理」。':'本店的推送商品已处理，可继续查看常购商品。';
     appGuide();
     if(page==='home'&&!sheet&&!scanner.isOpen()){
       guide.querySelector('.guideHead h2').textContent='门店订单 · 扫码版';
@@ -126,16 +120,7 @@
       scanner.open(action==='demo'?'demo':'camera');return;
     }
     if(action==='confirmProduct'){e.stopImmediatePropagation();confirmProduct();return}
-    if(!kind)return;
-    e.stopImmediatePropagation();
-    if(kind==='batch'){navigate('task',true);return}
-    if(kind==='allArrivals'){navigate('arrivals',true);return}
-    if(kind==='arrivals'||kind==='usual'){
-      const y=$('otherGoods').getBoundingClientRect().top;
-      current().homeList=kind;
-      render();
-      screenArea.scrollTop+=$('otherGoods').getBoundingClientRect().top-y;
-    }
+    if(kind==='batch'){e.stopImmediatePropagation();navigate('task',true)}
   },true);
   render(false);
 })();

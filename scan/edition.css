@@ -21,8 +21,7 @@
 #offers .offerHead strong{display:inline-grid;place-items:center;height:18px;padding:0 5px;border-radius:9px;background:#ff3b52;color:white;font-size:11.5px;min-width:18px}
 #offers .offerHead .link{display:flex;align-items:center;color:#0064de;min-height:40px;white-space:nowrap}
 #offers .offerHead .hHint{white-space:nowrap}
-#otherGoods .filters{display:flex;align-items:center;padding-top:3px;gap:15px}
-#otherGoods .filters .link{margin-left:auto;display:inline-flex;align-items:center;color:var(--active);font-size:12px}
+#otherGoods .offerHead{padding-block:12px 9px;border-bottom:1px solid #eef1f6}
 #otherGoods .goods{padding-inline:14px;gap:12px}
 .inTask{margin:4px 0;color:#0064de;line-height:16px;font-size:12px}
 .browseGroups.rail{margin:0;padding:0 4px 12px}
@@ -40,7 +39,6 @@
   #offers .offerHead h2{font-size:15px;gap:3px}
   #offers .hHint{padding:2px 4px;font-size:11px;margin-left:0}
   #offers .offerHead .link{font-size:12px}
-  #otherGoods .filters{gap:10px;padding-inline:10px}
   .scanOrb{height:51px;width:51px}
   #tabs .bottomTab{font-size:11.5px}
 }
