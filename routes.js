@@ -15,7 +15,7 @@ function openItemHistory(){prototypeBoundary('销售/库存信息详情')}
 let scheduleDay=14;
 let expandedMonth=false, deliveryFolded=false;
 function openSchedule(){
-  scheduleDay=scene===2?15:14;
+  scheduleDay=dispatchDay(scene);
   expandedMonth=false;
   deliveryFolded=false;
   delete scrollState.schedule;
@@ -26,14 +26,14 @@ function scheduleHeader(){
 }
 function scheduleView(){
   const s=current(),d=shipment();
-  const due=scene===2?15:14;
+  const due=d.due;
   const weekStart=scheduleDay-(scheduleDay%7);
   const days=Array.from({length:expandedMonth?31:7},(_,i)=>i+(expandedMonth?1:weekStart));
   const hasRoute=scheduleDay===due;
   const total=hasRoute?d.count:0;
   const previous=due-1;
   const cal=days.map(day=>day<1||day>31?'<i></i>':`<button class="${day===13?'today':''} ${day===due?'due':''}" data-route="day" data-id="${day}" aria-pressed="${day===scheduleDay}">${day}</button>`).join('');
-  const orders=s.orders.filter(o=>o.wh===s.wh&&o.status==='审核'&&o.countedFor===due);
+  const orders=d.approved;
   const itemCount=new Set(orders.flatMap(o=>Object.keys(o.items))).size;
   const items=(hasRoute?orders:[]).map(o=>`<div class="ship-row">
     <button data-route="copy" data-id="${o.id}">${o.id}</button><small>未配送</small>

@@ -71,8 +71,6 @@ b,strong,h1,h2,h3{font-weight:600}
 .warehouse{min-height:25px;font-weight:600;display:flex;align-items:center;gap:4px;font-size:14px}
 .gapText{font-size:19px;line-height:33px;margin-top:2px;font-weight:600;letter-spacing:.1px}
 .gapText strong{font:700 27px/34px ui-sans-serif,system-ui,sans-serif;color:var(--active);margin:0 3px;font-variant-numeric:tabular-nums}
-.progress{height:5px;background:#c8def5;border-radius:50px;overflow:hidden;width:58%;margin-top:6px}
-.progress span{display:block;height:100%;background:linear-gradient(90deg,#0080ff,#3daffe);border-radius:50px}
 .rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;padding:10px 4px 9px;margin:10px 12px 0;border-radius:12px}
 .rail button,.bottomTab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;position:relative;font-size:12px;color:var(--sub);min-height:50px}
 .rail .quickIcon{display:grid;place-items:center;position:relative;color:#234064;min-height:27px}

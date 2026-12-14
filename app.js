@@ -34,6 +34,8 @@ const offerTabs = ['畅销品未订','大仓来货','常购商品'];
 const nav = [['home','首页','House'],['category','分类','LayoutGrid'],['task','畅销品未订','Package'],['cart','采购车','ShoppingCart'],['orders','订单','FileText']];
 const jobs = [['制单','Clipboard'],['待支付','Wallet'],['待收货','Truck'],['缺货订购池','PackageSearch'],['全部订单','ReceiptText']];
 const scenarios = ['未达起送','已达起送','已截单'];
+// 各演示场景对应一个配送日。配送进度与日历使用同一组单据。
+const dispatchDay = which => which===2 ? 15 : 14;
 function initialStore(store, scene) {
   const entry = (id,status,items,day,extra={}) => ({
     id:'DD'+(store+1)+'206'+id,status,items,day,wh:goods[Object.keys(items)[0]].wh,
@@ -44,17 +46,16 @@ function initialStore(store, scene) {
     if(!qty)return null;
     const split=Math.floor(qty/2);
     const lines=wh?{4:split,8:qty-split}:{3:split,6:qty-split};
-    return entry(wh?'055':'056','审核',lines,wh?'12-13 09:20':'12-13 09:50',{countedFor:14});
+    return entry(wh?'055':'056','审核',lines,wh?'12-13 09:20':'12-13 09:50',{countedFor:dispatchDay(scene)});
   }).filter(Boolean);
   return {
     wh:0, cart:store?{}:{3:1,6:1,8:1}, unchecked:[], taskEnabled:store===0, tasks:store?[]:[0,1,5],
     arrivals:store?[1]:[4,8],
-    ordered,
     minimum:store?[80,45]:[100,60], cartUpdated:false, taskQty:{}, offer:store?1:0, category:0, orderTab:4,
     orders:[
       entry('061','待支付',{3:2},scene===2?'12-13 18:10':'12-13 16:20'),
       entry('063','审核',{0:1,1:2,5:1,7:3},'12-13 14:05',{direct:true,supplier:'示例食品供应商',reviewedAt:'12-13 14:12',reviewer:'示例审核员'}),
-      entry('062','制单',{7:2},'12-13 13:20'),
+      entry('062','制单',{7:2},'12-13 13:20',{countedFor:14}),
       ...warehouseOrders,
       entry('060','待收货',{2:6},'12-12 16:32',{info:'配送中，预计今日 18:30 送达'}),
       entry('059','待收货',{3:4},'12-12 11:40',{info:'仓库处理中，预计明日送达'}),
@@ -76,11 +77,16 @@ const amount = map => entries(map).reduce((total,[,n])=>total+n,0);
 const forWarehouse = (map,w) => Object.fromEntries(entries(map).filter(([g])=>g.wh===w).map(([g,n])=>[g.id,n]));
 const pickedCart=()=>Object.fromEntries(entries(current().cart).filter(([g])=>!current().unchecked.includes(g.id)).map(([g,n])=>[g.id,n]));
 function shipment(wh=current().wh) {
-  const s=current(), count=s.ordered[wh], minimum=s.minimum[wh];
+  const s=current(), minimum=s.minimum[wh], due=dispatchDay(scene);
+  const forDay=s.orders.filter(o=>!o.direct&&o.wh===wh&&o.countedFor===due);
+  const approved=forDay.filter(o=>o.status==='审核');
+  const count=approved.reduce((n,o)=>n+amount(o.items),0);
+  const draft=forDay.reduce((n,o)=>o.status==='制单'?n+amount(o.items):n,0);
+  // 采购车包括本仓未勾选的商品。只有审核单改变已下单量与起送差额。
+  const inCart=amount(forWarehouse(s.cart,wh));
   const time=storeId?(wh?'17:30':'18:30'):(wh?'17:00':'18:00');
-  const day=scene===2?'12月15日':'12月14日';
-  return {name:warehouseNames[wh],count,minimum,day,cut:(scene===2?'明日 ':'今日 ')+time,
-    gap:Math.max(0,minimum-count), inCart:amount(forWarehouse(s.cart,wh))};
+  return {name:warehouseNames[wh],count,minimum,draft,inCart,approved,due,
+    day:`12月${due}日`,cut:(scene===2?'明日 ':'今日 ')+time,gap:Math.max(0,minimum-count)};
 }
 let page='home',sheet=null,query='',stack=[],focusSection='',ticket=101;
 let scrollState={};
@@ -125,12 +131,35 @@ function bottomNav(){
   return nav.filter(([id])=>id!=='task'||s.taskEnabled).map(([id,name,picture])=>`<button class="bottomTab ${id===page?'active':''}" data-do="nav" data-key="${id}" ${page===id?'aria-current="page"':''}>
     <span class="navIcon">${icon(picture,23,1.85)}${badge(id==='task'?s.tasks.length:id==='cart'?entries(s.cart).length:0)}</span>${name}</button>`).join('');
 }
+function dispatchMeter(d){
+  const pending=d.draft+d.inCart;
+  const total=d.count+pending;
+  // 量超过起送标准时扩展横轴，保留起送刻度和浅蓝段。
+  const scale=Math.max(d.minimum,total,1);
+  const percent=n=>(100*n/scale)+'%';
+  const overflow=total>d.minimum;
+  const alt=`${d.name}起送量 ${d.minimum} 件，已下单（已审核）${d.count} 件。制单 ${d.draft} 件，采购车 ${d.inCart} 件，共 ${pending} 件未计入。${d.gap?'还差 '+d.gap+' 件起送':'已达起送量'}。查看配送日下单统计`;
+  return `<button type="button" class="progressInfo" data-do="schedule" aria-label="${alt}">
+    <span class="shipFigures">
+      <span class="${overflow?'meterTarget':''}">本仓起送量 <b>${d.minimum}</b> 件</span>
+      <span class="meterRule">仅计入已审核订单${arrow()}</span>
+    </span>
+    <span class="progress" aria-hidden="true">
+      <span class="meterDone" style="width:${percent(d.count)}"></span>
+      <span class="meterPending" style="width:${percent(pending)}"></span>
+      ${overflow?`<i class="meterMark" style="left:${percent(d.minimum)}"></i>`:''}
+    </span>
+    <span class="meterLegend">
+      <span class="meterApproved">已审核 <b>${d.count}</b> 件</span>
+      <span class="meterWaiting">制单 <b>${d.draft}</b> 件 <span class="meterPlus">+</span> 采购车 <b>${d.inCart}</b> 件</span>
+    </span>
+  </button>`;
+}
 function dispatch(){
   const d=shipment();
   const closed=scene===2 && !d.count;
   const state=closed?'closed':d.gap?'open':'reached';
   const title=closed?'今日已截单':d.gap?`还差 <strong>${d.gap}</strong> 件起送`:'已达起送量';
-  const rate=Math.min(100,100*d.count/d.minimum);
   return `<section id="dispatch" class="dispatch ${state}">
     <div class="summary">
       <div class="shipHead">
@@ -142,11 +171,7 @@ function dispatch(){
         <span class="cutTime">${icon('Clock3',15,2)}${d.cut.slice(0,-5)}<b>${d.cut.slice(-5)}</b> 截单</span>
       </button>
     </div>
-    <button class="progressInfo" data-do="schedule" aria-label="查看配送进度，已下单 ${d.count} 件，起送量 ${d.minimum} 件">
-      <span class="shipFigures"><span>已下单 <b>${d.count}</b> / ${d.minimum} 件</span>
-        <span>本仓采购车 <b>${d.inCart}</b> 件</span></span>
-      <span class="progress"><span style="width:${rate}%"></span></span>
-    </button>
+    ${dispatchMeter(d)}
   </section>`;
 }
 function orderShortcuts(){
@@ -225,7 +250,7 @@ function buyBar(){
 
 const guideItems = [
   ['Scan','找商品','find','输入品名或条码，也可模拟连续扫码录入数量。'],
-  ['Truck','看配送','dispatch','切换发货仓，核对起送差额、截单时间和配送日。'],
+  ['Truck','看起送进度','dispatch','深蓝是已审核量，浅蓝是制单和采购车合计。点进度条看配送统计。'],
   ['Clipboard','处理订单','pending','按待办进入订单列表，缺货商品可查看来源单号。'],
   ['Tags','逛专题','special','进入特价或新品专区，直接选品加购。'],
   ['PackageCheck','补畅销品','offers','对照库存和均销补货，也可点「去处理」批量制单。']
@@ -266,7 +291,11 @@ function renderGuide(){
   const d=shipment();
   const activeScene=scene===2?2:Number(!d.gap);
   const intro=note?note[1]:current().taskEnabled?'点击说明定位到对应区域。切换门店可查看空采购车。':'本店演示未启用补货任务的情况。切回云杉路店可查看畅销品未订。';
-  const hint=scene===2?'本轮已结束，进度切到下一配送日。':d.gap?`${d.name}还差 ${d.gap} 件，采购车内 ${d.inCart} 件尚未计入。`:`${d.name}已达起送，仍可在截单前继续订货。`;
+  const pending=d.draft+d.inCart;
+  const hint=(scene===2?'下一配送日 · ':'')+
+    `${d.name}已审核 ${d.count} 件，${d.gap?'还差 '+d.gap+' 件起送':'已达起送量'}。`+
+    (pending?`浅蓝 ${pending} 件未计入。`:'')+
+    (pending+d.count>d.minimum?'竖线表示起送量。':'');
   guide.innerHTML=`<div class="eyebrow">新零帮 APP <span class="dot"></span>交互原型<button class="mobileClose" data-do="guideClose" aria-label="关闭说明">${icon('Close',21)}</button></div>
     <div class="guideHead"><h2>${note?note[0]:'门店订单首页'}</h2><button data-do="reset" class="reset">${icon('RotateCcw',15)}重置演示</button></div>
     <p class="desc">${intro}</p>${scopeMessage?`<p class="scope-note" role="status">${escapeText(scopeMessage)}</p>`:''}
@@ -444,7 +473,7 @@ function createOrders(task,approved){
     const items=forWarehouse(selected,wh);
     if(!amount(items))return;
     const order={
-      id:'DD'+(storeId+1)+'206'+ticket++,wh,items,status:approved?'审核':'制单',
+      id:'DD'+(storeId+1)+'206'+ticket++,wh,items,status:approved?'审核':'制单',countedFor:dispatchDay(scene),
       day:scene===2?'12-13 18:20':'12-13 16:30',
       remark:task?'':s.cartNotes?.[wh]||'',
       info:approved?'审核通过 · 等待仓库收单':'待审核'
@@ -453,8 +482,6 @@ function createOrders(task,approved){
     if(!task)delete s.cartNotes?.[wh];
     if(approved){
       order.reviewer='示例审核员';order.reviewedAt=order.day;
-      order.countedFor=scene===2?15:14;
-      s.ordered[wh]+=amount(items);
     }
   });
   s.orders.unshift(...created);
@@ -492,8 +519,7 @@ function approveOrder(id){
   o.status='审核';
   o.reviewer='示例审核员';o.reviewedAt=scene===2?'12-13 18:20':'12-13 16:30';
   o.info='审核通过 · 等待仓库收单';
-  o.countedFor=scene===2?15:14;
-  s.ordered[o.wh]+=amount(o.items);
+  o.countedFor=dispatchDay(scene);
   markEffective(o.items);
   showSuccess([o]);
 }
