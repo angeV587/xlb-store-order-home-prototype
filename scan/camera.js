@@ -7,6 +7,16 @@ window.storeScanner=(()=>{
   const decoderURL='./engine/reader.js?v=977a4fd62e';
   const parts=['appbar','screen','buybar','tabs','overlay'];
   let active=null, reader=null, match=null;
+  // 电脑评审直接演示一次单品命中；手机、平板仍由相机真实识别。
+  const handheld = navigator.userAgentData?.mobile === true ||
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints>1);
+  const defaultMode=handheld?'camera':'preview';
+  function preview(s,id){
+    // 复用真实的条码匹配、数量确认和加购流程。未授权、未知码不做模拟替换。
+    const product=goods[id]||goods[0];
+    resolve(s,product.barcode,'preview');
+  }
   function decoder(){
     if(!reader)reader=import(decoderURL).catch(err=>{reader=null;throw err});
     return reader;
@@ -227,12 +237,13 @@ window.storeScanner=(()=>{
       else message(s,'未识别到条码','请拍摄清晰、完整的商品条码，或使用手动输入。');
     }catch{if(active===s&&s.phase==='image')fail(s,{name:'Decode'})}
   }
-  function open(via='camera',options={}){
+  function open(via=defaultMode,options={}){
     const trigger=active?.trigger||document.activeElement;
     if(active)hide(false);
     if(sheet)closeSheet();
     clearTransientUI();guide.classList.remove('open');
     const s={phase:'start',trigger,...options};active=s;
+    if(via==='preview'){preview(s,options.sampleId??0);return}
     parts.forEach(id=>$(id).inert=true);
     $('mobileGuide').inert=true;
     $('phone').classList.add('scanning');shell.hidden=false;
@@ -251,7 +262,7 @@ window.storeScanner=(()=>{
   function resume(id,n){
     const success=goods[id].name+'　已加 '+n+' 件';
     if(match?.via==='camera'&&match.id===id)open('camera',{blocked:match.code,success});
-    else open('next',{success});
+    else open('next',{success,sampleId:(id+1)%goods.length});
     match=null;
   }
   shell.addEventListener('click',e=>{
@@ -259,7 +270,12 @@ window.storeScanner=(()=>{
     if(!active||!action)return;
     if(action==='close'){hide();return}
     if(action==='cart'){hide(false);if(page!=='cart')navigate('cart');return}
-    if(action==='retry'){open();return}
+    if(action==='retry'){
+      if(active.phase==='ready')open(defaultMode,{sampleId:active.sampleId});
+      else if(active.phase==='manual')open();
+      else open('camera');
+      return;
+    }
     if(action==='manual'){open('manual');return}
     if(action==='sample'){open('demo');return}
     if(action==='file'){$('scanFile').click();return}
@@ -289,5 +305,5 @@ window.storeScanner=(()=>{
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
   window.addEventListener('pagehide',()=>hide(false));
-  return {open,resume,isOpen:()=>Boolean(active)};
+  return {open,resume,isOpen:()=>Boolean(active),isPreview:()=>defaultMode==='preview',isSample:()=>match?.via==='preview'||match?.via==='demo'};
 })();
