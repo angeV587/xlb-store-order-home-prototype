@@ -5,10 +5,30 @@
   const stockNote = contextNote;
   const originalTaskRow = taskRow;
   const originalHeader = storeHeader;
+  const originalDispatch = dispatch;
   const ordinary = [4,2,0,1,3,6];
   const homeTabs = [['home','首页','House'],['category','分类','LayoutGrid'],['scan','扫码订货','ScanBarcode'],['cart','采购车','ShoppingCart'],['orders','订单','FileText']];
   const scanner = window.storeScanner;
 
+  // 本仓已审核量决定达标。未审核部分至多填到起送线，图例始终显示实际件数。
+  dispatch = function(){
+    const d=shipment(), pending=d.draft+d.inCart;
+    const html=originalDispatch();
+    if(d.gap && pending<=d.gap)return html;
+    const card=document.createElement('template');
+    card.innerHTML=html;
+    const root=card.content;
+    if(!d.gap){
+      root.querySelector('.progressInfo').remove();
+      root.querySelector('.gapText').insertAdjacentHTML('afterbegin',icon('CircleCheck',22,2));
+    }else{
+      root.querySelector('.meterTarget')?.classList.remove('meterTarget');
+      root.querySelector('.meterMark')?.remove();
+      root.querySelector('.meterDone').style.width=(100*d.count/d.minimum)+'%';
+      root.querySelector('.meterPending').style.width=(100*d.gap/d.minimum)+'%';
+    }
+    return card.innerHTML;
+  };
   storeHeader = function(){
     const wrapper=document.createElement('div');
     wrapper.innerHTML=originalHeader();
@@ -71,7 +91,18 @@
   renderGuide=function(){
     const offered=guideItems.find(a=>a[2]==='offers');
     offered[3]=current().tasks.length?'首页看推送商品，单品加购或点「批量处理」。':'本店的推送商品已处理，可继续查看常购商品。';
+    const delivery=shipment();
+    const progressNote=guideItems.find(a=>a[2]==='dispatch');
+    progressNote[1]=delivery.gap?'起送进度':'已达起送量';
+    progressNote[3]=delivery.gap?'深蓝是已审核量，浅蓝是制单和采购车合计。':'点击配送卡查看本仓的配送日下单统计。';
     appGuide();
+    const caption=guide.querySelector('.guideFooter span');
+    const pending=delivery.draft+delivery.inCart;
+    if(!delivery.gap){
+      caption.textContent=delivery.name+'已达起送量，'+delivery.cut+' 截单。';
+    }else if(pending>=delivery.gap){
+      caption.textContent=delivery.name+'已审核 '+delivery.count+' 件，还差 '+delivery.gap+' 件。制单和采购车共 '+pending+' 件，尚未计入起送。';
+    }
     if(page==='home'&&!sheet&&!scanner.isOpen()){
       guide.querySelector('.guideHead h2').textContent='门店订单 · 扫码版';
       guide.querySelector('.desc').textContent='推送商品放在首页，底部中间可直接扫码。';

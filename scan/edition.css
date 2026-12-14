@@ -1,6 +1,7 @@
 /* 仅扫码版使用。 */
 #tabs:not(:empty){padding-top:3px;z-index:4;margin-top:10px}
 #tabs .bottomTab{min-height:58px;line-height:17px;font-size:12px;gap:3px;position:relative}
+#tabs .bottomTab .navIcon svg{fill:none}
 #tabs .bottomTab:not(.scanLaunch){padding-top:6px}
 #tabs .scanLaunch{justify-content:flex-end;color:var(--active);font-weight:650;white-space:nowrap;padding-bottom:3px;gap:0}
 .scanOrb{display:grid;place-items:center;position:absolute;bottom:23px;width:55px;height:55px;background:linear-gradient(155deg,#219cff,#007aff 59%,#0160df);color:#fff;border-radius:50%;box-shadow:0 0 0 4px white,0 5px 11px #006cea40,0 -1px 8px 2px #12478018}
@@ -42,3 +43,15 @@
   .scanOrb{height:51px;width:51px}
   #tabs .bottomTab{font-size:11.5px}
 }
+
+/* 达标后保留切仓、配送日和截单时间，收起数量明细。 */
+#dispatch.reached .summary{min-height:0;padding-block:3px 10px}
+#dispatch.reached .summary::before{
+  background-color:#e8f7fa;
+  background-image:linear-gradient(100deg,#def8ef 0%,#ecfaf6 28%,transparent 65%),url(../delivery-sky.jpg);
+  background-size:100% 100%,auto 100%;background-position:center,right center;background-repeat:no-repeat;
+}
+#dispatch.reached .gapText{display:flex;align-items:center;gap:6px;line-height:31px;font-size:20px;color:#007554}
+#dispatch.reached .cutTime{margin-top:1px;font-size:13px;line-height:20px}
+#dispatch.reached .cutTime b{font-size:14px}
+#dispatch.reached .shipInfo:focus-visible{outline-offset:1px}
