@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2f7fe">
+  <title>示例条码 · 新零帮门店订单</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;color:#101c30;background:linear-gradient(#eaf3ff,#f4f7fb 450px) no-repeat,#f4f7fb;font:15px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+    h1,h2,p{margin:0}
+    a{color:#0064de;text-decoration:none}
+    button,a{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    button{color:#35475e;background:#fff;border:1px solid #d7e2ef;border-radius:9px;min-height:42px;padding:6px 10px}
+    :focus-visible{outline:3px solid #0073f3;outline-offset:3px}
+    main{width:min(800px,calc(100% - 40px));margin:auto;padding:max(23px,env(safe-area-inset-top)) 0 max(28px,env(safe-area-inset-bottom))}
+    header{display:flex;justify-content:space-between;align-items:center;font-size:14px;line-height:34px}
+    header b{color:#355d8b;letter-spacing:.5px;font-weight:600}
+    header a{font-weight:600}
+    h1{font-size:clamp(24px,3.9vw,32px);margin:24px 0 4px;line-height:1.38}
+    .help{color:#506881;font-size:15px;line-height:1.7}
+    .sheet{background:#fff;border-radius:20px;box-shadow:0 8px 32px #244a7710,0 0 0 1px #dae6f3;margin:21px 0 24px;padding:16px 0 21px}
+    .line{display:flex;gap:15px;align-items:center;margin:0 25px;padding:0 0 15px;border-bottom:1px solid #e6edf6}
+    .pic{display:block;flex:none;width:70px;aspect-ratio:1;background-image:url(../goods.jpg);background-size:300% 300%;background-position:var(--x) var(--y);background-repeat:no-repeat}
+    .pic[hidden]{display:none}
+    h2{font-size:19px;font-weight:600;line-height:1.36;overflow-wrap:anywhere}
+    .line p{font-size:14px;color:#526985;margin-top:4px}
+    .counter{color:#607895;margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px}
+    .strip{width:100%;text-align:center;margin:27px 0 23px}
+    .strip svg{display:block;width:100%;max-width:100%;height:clamp(108px,20vw,177px);margin:auto}
+    #digits{color:#111;font:500 clamp(19px,3.5vw,26px)/1.3 ui-monospace,"SFMono-Regular",Consolas,monospace;letter-spacing:.15em;user-select:all;margin-top:9px;display:block}
+    .actions{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 26px}
+    .actions button{padding:0 26px;font-weight:550;font-size:15px}
+    #next{background:#0064de;border-color:#0064de;color:white}
+    .actions span{color:#667b95;font-size:13px}
+    .selector{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+    .selector button{font-size:14px;min-width:0;white-space:nowrap}
+    .selector [aria-pressed=true]{background:#e5f2ff;border-color:#0080ff;color:#005ccc;font-weight:600}
+    footer{color:#5c718a;font-size:13px;margin-top:16px;text-align:center}
+    @media(hover:hover){button:hover{color:#005ccc;background:#f2f9ff;border-color:#81bbfc}#next:hover{background:#0052b9}header a:hover{text-decoration:underline}}
+    @media(max-width:620px){
+      main{width:calc(100% - 24px);padding-top:max(12px,env(safe-area-inset-top))}
+      header,h1,.help{padding:0 4px}
+      header{font-size:13px}
+      h1{margin-top:14px}
+      .help{font-size:14px}
+      .sheet{padding:14px 0 16px;border-radius:15px;margin:16px 0}
+      .line{margin:0 14px;gap:10px;padding-bottom:12px}
+      .pic{width:54px}
+      h2{font-size:16px}
+      .line p,.counter,.actions span{font-size:12px}
+      .actions{padding:0 14px}
+      .actions button{padding:0 15px;font-size:14px}
+      .strip{margin:21px 0 15px}
+      .selector{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+      .selector button{padding:5px 2px;font-size:13px}
+      .selector button:last-child{grid-column:1/-1}
+      footer{font-size:12px;margin:13px 3px 0}
+    }
+    @media(max-width:355px){.line{margin:0 10px;gap:6px}.pic{width:46px}.actions button{padding:0 10px}.actions{padding:0 11px}h2{font-size:15px}.counter{font-size:11px}}
+  </style>
+</head>
+<body>
+  <main>
+    <header><b>新零帮 · 门店订单</b><a href="./">打开扫码版 →</a></header>
+    <h1>示例条码</h1>
+    <p class="help">在电脑上展示条码，用手机打开扫码版，点击底部扫码按钮，对准下方条码。</p>
+    <section class="sheet" aria-label="当前示例">
+      <div class="line" aria-live="polite" aria-atomic="true">
+        <span class="pic" id="pic" aria-hidden="true"></span>
+        <div><h2 id="name"></h2><p id="info"></p></div>
+        <span class="counter" id="counter"></span>
+      </div>
+      <div class="strip">
+        <svg id="barcode" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 147 44" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+          <rect width="147" height="44" fill="#fff"/>
+          <path id="bars" fill="#000"/>
+        </svg>
+        <span id="digits"></span>
+      </div>
+      <div class="actions"><button id="prev">上一个</button><span>Code 128</span><button id="next">下一个</button></div>
+    </section>
+    <div class="selector" id="selector" role="group" aria-label="选择条码示例"></div>
+    <footer>仅供原型演示，使用模拟商品和条码，不会产生真实订单。</footer>
+  </main>
+  <script>
+    'use strict';
+    // 最后一列为已编码的 Code 128 条与空的模块宽度，左右保留各 12 个模块的空白。
+    const samples = [
+      ["0","原切薯片 原味 75g","原切薯片","常温仓 · 1 件 = 16 袋","6900000820111","2112321122142122222122221322122212312312121141311232212412112331112"],
+      ["1","每日坚果 混合果仁 25g","每日坚果","常温仓 · 1 件 = 30 袋","6900000820112","2112321122142122222122221322122212312312121141312232111142122331112"],
+      ["2","鲜榨橙汁 300ml","鲜榨橙汁","冷链仓 · 1 件 = 15 瓶","6900000820113","2112321122142122222122221322122212312312121141312211324121212331112"],
+      ["3","黄油曲奇饼干 120g","黄油曲奇","常温仓 · 1 件 = 12 盒","6900000820114","2112321122142122222122221322122212312312121141312212311131412331112"],
+      ["4","高钙纯牛奶 250ml","高钙纯牛奶","冷链仓 · 1 件 = 12 盒","6900000820115","2112321122142122222122221322122212312312121141312132121213222331112"],
+      ["5","原味海苔脆 32g","海苔脆","常温仓 · 1 件 = 20 袋","6900000820116","2112321122142122222122221322122212312312121141312231121122322331112"],
+      ["6","黑巧克力威化 86g","黑巧威化","常温仓 · 1 件 = 12 盒","6900000820117","2112321122142122222122221322122212312312121141313121312212312331112"],
+      ["7","草莓果汁软糖 80g","草莓软糖","常温仓 · 1 件 = 20 袋","6900000820118","2112321122142122222122221322122212312312121141313112223221122331112"],
+      ["8","茉莉花茶 无糖 500ml","茉莉花茶","冷链仓 · 1 件 = 15 瓶","6900000820119","2112321122142122222122221322122212312312121141313211221123132331112"],
+      ["unknown","未匹配条码","未匹配示例","模拟商品库中没有该商品","6900000820999","2112321122142122222122221322122212311131411141313211222113312331112"]
+    ];
+    const byId=id=>document.getElementById(id);
+    const buttonList=byId('selector');
+    let current=0;
+    function selectSample(i,update=true){
+      current=(i+samples.length)%samples.length;
+      const [id,name,label,info,number,widths]=samples[current];
+      const art=byId('pic');
+      art.hidden=id==='unknown';
+      if(!art.hidden){
+        art.style.setProperty('--x',current%3*50+'%');
+        art.style.setProperty('--y',Math.floor(current/3)*50+'%');
+      }
+      byId('name').textContent=name;
+      byId('info').textContent=info;
+      byId('counter').textContent=(current+1)+' / '+samples.length;
+      byId('digits').textContent=number;
+      let x=12,d='';
+      for(let j=0;j<widths.length;j++){
+        const width=Number(widths[j]);
+        if(j%2===0)d+='M'+x+' 0h'+width+'v44h-'+width+'Z';
+        x+=width;
+      }
+      byId('bars').setAttribute('d',d);
+      Array.from(buttonList.children).forEach((btn,k)=>btn.setAttribute('aria-pressed',String(k===current)));
+      if(update){
+        try{const u=new URL(location.href);u.searchParams.set('id',id);history.replaceState(null,'',u)}catch{}
+      }
+    }
+    function fitCode(){
+      const box=byId('barcode'),interval=window.devicePixelRatio||1;
+      const module=Math.floor(box.parentElement.clientWidth*interval/147);
+      box.style.width=module>=2?module*147/interval+'px':'100%';
+    }
+    samples.forEach(([id,name,label],i)=>{
+      const button=document.createElement('button');
+      button.textContent=label;button.title=name;
+      button.addEventListener('click',()=>selectSample(i));
+      buttonList.append(button);
+    });
+    byId('prev').addEventListener('click',()=>selectSample(current-1));
+    byId('next').addEventListener('click',()=>selectSample(current+1));
+    window.addEventListener('keydown',e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();selectSample(current+(e.key==='ArrowRight'?1:-1))}
+    });
+    window.addEventListener('resize',fitCode);
+    selectSample(Math.max(0,samples.findIndex(row=>row[0]===new URLSearchParams(location.search).get('id'))),false);
+    fitCode();
+  </script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+/* 仅扫码版使用。 */
+#tabs:not(:empty){padding-top:3px;z-index:4;margin-top:10px}
+#tabs .bottomTab{min-height:58px;line-height:17px;font-size:12px;gap:3px;position:relative}
+#tabs .bottomTab:not(.scanLaunch){padding-top:6px}
+#tabs .scanLaunch{justify-content:flex-end;color:var(--active);font-weight:650;white-space:nowrap;padding-bottom:3px;gap:0}
+.scanOrb{display:grid;place-items:center;position:absolute;bottom:23px;width:55px;height:55px;background:linear-gradient(155deg,#219cff,#007aff 59%,#0160df);color:#fff;border-radius:50%;box-shadow:0 0 0 4px white,0 5px 11px #006cea40,0 -1px 8px 2px #12478018}
+.scanOrb svg{width:30px;height:30px}
+#tabs .scanLaunch:active .scanOrb{background:#0064de}
+.spotScan .scanOrb{box-shadow:0 0 0 3px white,0 0 0 8px #99d1ff,0 6px 20px #007aff66}
+#phone:has(#tabs:not(:empty)) .xc-scan{display:none}
+#phone:has(#tabs:not(:empty)) #buybar:not(:empty){padding-bottom:16px}
+#phone:has(#tabs:not(:empty)) #buybar:not(:empty)+#tabs{margin-top:0}
+#phone[data-page=orders] #buybar:not(:empty){padding-bottom:12px}
+#phone[data-page=category]:has(#tabs:not(:empty)) .cat-scan{display:none}
+#phone[data-page=home] .searchbox{width:100%;border-radius:10px}
+#phone[data-page=home] .searchbox .fake{width:100%;text-align:left}
+#phone[data-page=home] .goods{position:relative}
+#phone[data-page=home] .priorityGoods{margin-top:10px}
+#offers .offerHead{padding-block:6px 3px;border-bottom:1px solid #eef1f6;min-height:48px}
+#offers .offerHead h2{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:16px}
+#offers .offerHead strong{display:inline-grid;place-items:center;height:18px;padding:0 5px;border-radius:9px;background:#ff3b52;color:white;font-size:11.5px;min-width:18px}
+#offers .offerHead .link{display:flex;align-items:center;color:#0064de;min-height:40px;white-space:nowrap}
+#offers .offerHead .hHint{white-space:nowrap}
+#otherGoods .filters{display:flex;align-items:center;padding-top:3px;gap:15px}
+#otherGoods .filters .link{margin-left:auto;display:inline-flex;align-items:center;color:var(--active);font-size:12px}
+#otherGoods .goods{padding-inline:14px;gap:12px}
+.inTask{margin:4px 0;color:#0064de;line-height:16px;font-size:12px}
+.browseGroups.rail{margin:0;padding:0 4px 12px}
+.browseGroups .productArt{width:46px}
+.editionTools{display:flex;align-items:center;gap:6px 15px;margin-top:16px;flex-wrap:wrap;font-size:13px}
+.editionTools a,.editionTools button{display:inline-flex;align-items:center;min-height:34px;color:#005bcc;text-decoration:none;gap:4px;font-weight:550}
+.editionTools a:first-child{padding:0 10px;background:#e2efff;border-radius:7px}
+.editionTools a:last-child{margin-left:auto;color:#536883}
+.editionTools a:hover,.editionTools button:hover{text-decoration:underline}
+@media(min-width:701px){.noteButton{padding:16px 0}.notes{margin:16px 0 20px}.guideHead h2{font-size:clamp(26px,2.4vw,32px)}}
+@media(min-width:701px) and (max-height:790px){.noteButton{padding:11px 0}.notes{margin:11px 0 13px}.editionTools{margin-top:8px}.guideHead h2{font-size:26px}}
+@media(max-width:700px){#mobileGuide{min-height:29px}.editionTools{gap:8px 13px}}
+@container phone (max-width:350px) {
+  #offers .offerHead{padding-inline:10px;gap:4px}
+  #offers .offerHead h2{font-size:15px;gap:3px}
+  #offers .hHint{padding:2px 4px;font-size:11px;margin-left:0}
+  #offers .offerHead .link{font-size:12px}
+  #otherGoods .filters{gap:10px;padding-inline:10px}
+  .scanOrb{height:51px;width:51px}
+  #tabs .bottomTab{font-size:11.5px}
+}

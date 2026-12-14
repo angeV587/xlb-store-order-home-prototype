@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2f5fa">
+  <title>门店订单 · 扫码版 | 新零帮 APP 交互原型</title>
+  <link rel="stylesheet" href="../style.css?v=1017d700cf">
+  <link rel="stylesheet" href="../home-theme.css?v=c57adf73ce">
+  <link rel="stylesheet" href="../category.css?v=a8182443b3">
+  <link rel="stylesheet" href="../cart.css?v=b843b43adf">
+  <link rel="stylesheet" href="../orders.css?v=f77ef795d6">
+  <link rel="stylesheet" href="../selection.css?v=3aa2d4da9f">
+  <link rel="stylesheet" href="../routes.css?v=1af89e5447">
+  <script>
+    if (new URLSearchParams(location.search).get('view') === 'compare') {
+      document.documentElement.classList.add('embedded');
+    }
+  </script>
+  <link rel="preload" href="../goods.jpg" as="image">
+  <link rel="preload" href="../delivery-sky.jpg" as="image">
+  <link rel="preload" href="../collections.jpg" as="image">
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="edition.css?v=f837c70c7c">
+  <link rel="stylesheet" href="detail.css?v=e1f1b76911">
+  <link rel="stylesheet" href="camera.css?v=dc3bb3b5db">
+  <link rel="modulepreload" href="engine/reader.js?v=977a4fd62e">
+</head>
+<body>
+  <main class="review">
+    <section class="device" aria-label="门店订单交互原型">
+      <div id="phone">
+        <div id="status" aria-hidden="true"></div>
+        <header id="appbar"></header>
+        <div id="screen" tabindex="-1"></div>
+        <div id="buybar"></div>
+        <nav id="tabs" aria-label="门店订单导航"></nav>
+        <div id="overlay"></div>
+        <section id="scanShell" role="dialog" aria-modal="true" aria-label="扫码订货" hidden></section>
+        <div id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+    <button id="mobileGuide" data-do="guide" aria-label="查看原型说明">原型说明</button>
+    <aside id="guide" aria-label="交互与业务说明"></aside>
+  </main>
+  <script src="../icons.js?v=ae7a54dfb4"></script>
+  <script src="../category.js?v=4b4917aaa6"></script>
+  <script src="../cart.js?v=965def5bef"></script>
+  <script src="../orders.js?v=806d0b7d86"></script>
+  <script src="../selection.js?v=b6fd797a32"></script>
+  <script src="../routes.js?v=e44a52d855"></script>
+  <script src="../app.js?v=0079f0b848"></script>
+  <script src="scan-icons.js?v=5b3dc0fadb"></script>
+  <script src="detail.js?v=af24eb57d7"></script>
+  <script src="camera.js?v=d900337267"></script>
+  <script src="edition.js?v=26ee543843"></script>
+</body>
+</html>
