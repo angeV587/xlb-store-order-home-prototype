@@ -29,7 +29,7 @@ const goods = [
   code:String(820101+id), barcode:'69000008201'+String(id+11), spec:`1件=${pack}${unit}`
 }));
 const stores = ['云杉路店','栖霞广场店'];
-const warehouseNames = ['常温仓','饮品仓'];
+const warehouseNames = ['常温仓','冷链仓'];
 const offerTabs = ['畅销品未订','大仓来货','常购商品'];
 const nav = [['home','首页','House'],['category','分类','LayoutGrid'],['task','畅销品未订','Package'],['cart','采购车','ShoppingCart'],['orders','订单','FileText']];
 const jobs = [['制单','Clipboard'],['待支付','Wallet'],['待收货','Truck'],['缺货订购池','PackageSearch'],['全部订单','ReceiptText']];
